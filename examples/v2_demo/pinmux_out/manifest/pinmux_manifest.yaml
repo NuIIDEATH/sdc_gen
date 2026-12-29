@@ -1,0 +1,56 @@
+schema_version: '1.3'
+padring:
+  top_module: padring_asic
+  inst_name: u_padring
+artifacts:
+  sdc:
+    hier_prefix_var: PINMUX_HIER_PREFIX
+    padring_inst_var: PINMUX_PADRING_INST
+    subst_vars:
+      hier_prefix: _pmx_hp
+      padring_inst: _pmx_padring
+    func_base: sdc/func_base.sdc
+    exceptions: sdc/exceptions.sdc
+    scenarios:
+      func_spi_boot: sdc/scenarios/func_spi_boot.sdc
+    dft_modes:
+      scan: sdc/dft_modes/scan.sdc
+scenario_selections:
+  func_spi_boot:
+    pads:
+      PAD_SPI0_SCLK:
+        signal: SPI0_SCLK
+        func_idx: 1
+        dir: O
+        is_clock: true
+        owner_ip: spi0
+      PAD_SPI0_MISO_A:
+        signal: SPI0_MISO
+        func_idx: 1
+        dir: I
+        is_clock: false
+        owner_ip: spi0
+      PAD_SPI0_MISO_B:
+        signal: SPI0_MISO
+        func_idx: 2
+        dir: I
+        is_clock: false
+        owner_ip: spi0
+      PAD_GPIO0:
+        signal: GPIO0
+        func_idx: 0
+        dir: IO
+        is_clock: false
+        owner_ip: gpio
+    in_muxes:
+      SPI0_MISO: PAD_SPI0_MISO_B
+signal_to_pads:
+  SPI0_SCLK:
+  - PAD_SPI0_SCLK
+  SPI0_MISO:
+  - PAD_SPI0_MISO_A
+  - PAD_SPI0_MISO_B
+  GPIO0:
+  - PAD_GPIO0
+clock_pins: []
+analog_connections: []

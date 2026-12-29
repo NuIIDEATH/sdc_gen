@@ -1,0 +1,29 @@
+schema_version: '2.0'
+subsys_name: core0
+top_module: cpu_core0_top
+spec_sha256: ''
+instances:
+  hard_macros: []
+  raw_ips: []
+  child_subsystems: []
+macro_clocks: []
+links:
+- link_id: LNK_CORE0_CLKEN
+  kind: CLKEN
+  mode_scope: ALL
+  view_scope: INTERNAL
+  crg_inst: top_crg_wrap
+  crg_signal: cpu_cluster0__aclken_cpu_dbg
+  peer_pattern: u_core0_dbg/*
+  owner: alice
+  reason: Core0 internal debug APB multicycle
+cdc_rules: []
+exceptions:
+- ex_id: EX_CORE0_INT
+  type: FP
+  mode_scope: ALL
+  stage_scope: ALL
+  view_scope: INTERNAL
+  from_obj: cell:u_core0_cfg/static_reg*
+  owner: alice
+  reason: Core0 internal static cfg

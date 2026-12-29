@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soc-sdc"
+version = "2.0.0"
+description = "Compile-time Static Multi-Dialect SoC SDC Compiler (Synopsys / Cadence / Vivado)"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "NullDEATH☆", email = "luyuhang1577@outlook.com"}]
+requires-python = ">=3.10"
+keywords = ["soc", "sdc", "xdc", "sta", "primetime", "tempus", "vivado", "eda", "timing"]
+dependencies = [
+    "openpyxl>=3.1",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Repository = "https://github.com/NuIIDEATH/sdc_gen"
+Issues = "https://github.com/NuIIDEATH/sdc_gen/issues"
+
+[project.scripts]
+soc_sdc = "soc_sdc.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "tools"}
+
+[tool.setuptools.packages.find]
+where = ["tools"]
+
+[tool.setuptools.package-data]
+soc_sdc = ["templates/cdc/*", "templates/io/*"]

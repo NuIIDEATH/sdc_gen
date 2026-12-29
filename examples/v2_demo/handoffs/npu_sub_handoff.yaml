@@ -1,0 +1,20 @@
+schema_version: '2.0'
+subsys_name: npu_sub
+top_module: npu_sub_top
+spec_sha256: ''
+instances:
+  hard_macros: []
+  raw_ips: []
+  child_subsystems: []
+macro_clocks: []
+links: []
+cdc_rules: []
+exceptions:
+- ex_id: EX_NPU_INT
+  type: FP
+  mode_scope: ALL
+  stage_scope: ALL
+  view_scope: INTERNAL
+  from_obj: cell:u_npu_cfg/static_reg*
+  owner: carol
+  reason: NPU internal static cfg

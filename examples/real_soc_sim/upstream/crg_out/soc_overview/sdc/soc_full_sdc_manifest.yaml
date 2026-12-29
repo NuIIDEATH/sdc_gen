@@ -1,0 +1,2445 @@
+schema_version: "1.2"
+module: soc_full
+hier_scope: stitched_container
+cdc_constraint_mode: layered
+cdc_default_max_delay: 20
+cdc_sync_margin: 0.8
+crg_instances:
+  top_crg:
+    rel_hier: u_top_crg
+    module_name: top_crg
+    crg_role: TOP
+    subsys_name: TOP
+    all_clocks:
+      - osc_32k
+      - osc_24m
+      - pll_sys
+      - pll_ddr
+      - clk_aon_ref_mux__osc_24m
+      - clk_aon_ref_mux__osc_32k
+      - clk_sys_div2
+      - clk_sys_div4
+      - clk_axi_fab
+      - clk_ahb_fab
+      - clk_apb_fab
+      - clk_ddr_ctrl
+      - clk_apb_sys
+    drives_clocks:
+      - dst_crg: cpu_cluster0
+        src_signal: osc_24m_buf
+        dst_signal: osc_24m_buf
+        is_shared_root: false
+      - dst_crg: cpu_cluster0
+        src_signal: clk_sys_root
+        dst_signal: clk_sys_root
+        is_shared_root: false
+      - dst_crg: cpu_cluster0
+        src_signal: clk_sys_div4
+        dst_signal: clk_sys_div4
+        is_shared_root: false
+      - dst_crg: cpu_cluster1
+        src_signal: osc_24m_buf
+        dst_signal: osc_24m_buf
+        is_shared_root: false
+      - dst_crg: cpu_cluster1
+        src_signal: clk_sys_root
+        dst_signal: clk_sys_root
+        is_shared_root: false
+      - dst_crg: cpu_cluster1
+        src_signal: clk_sys_div4
+        dst_signal: clk_sys_div4
+        is_shared_root: false
+      - dst_crg: npu
+        src_signal: osc_24m_buf
+        dst_signal: osc_24m_buf
+        is_shared_root: false
+      - dst_crg: npu
+        src_signal: clk_sys_div2
+        dst_signal: clk_sys_div2
+        is_shared_root: false
+      - dst_crg: peri
+        src_signal: osc_24m_buf
+        dst_signal: osc_24m_buf
+        is_shared_root: false
+      - dst_crg: peri
+        src_signal: clk_sys_div4
+        dst_signal: clk_sys_div4
+        is_shared_root: false
+  cpu_cluster0:
+    rel_hier: u_cpu_sub/u_cluster0/u_cpu_crg
+    module_name: cpu_subsys_crg
+    crg_role: SUBSYS
+    subsys_name: CPU
+    all_clocks:
+      - cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_apb
+      - cpu_cluster0_clk_cpu_bus_mux__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+      - cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_l2__pll_sys
+      - cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_ace__pll_sys
+      - cpu_cluster0_clk_cpu_bus
+      - cpu_cluster0_clk_cpu_l2
+      - cpu_cluster0_clk_cpu_ace
+    drives_clocks: []
+  cpu_cluster1:
+    rel_hier: u_cpu_sub/u_cluster1/u_cpu_crg
+    module_name: cpu_subsys_crg
+    crg_role: SUBSYS
+    subsys_name: CPU
+    all_clocks:
+      - cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_apb
+      - cpu_cluster1_clk_cpu_bus_mux__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+      - cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_l2__pll_sys
+      - cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_ace__pll_sys
+      - cpu_cluster1_clk_cpu_bus
+      - cpu_cluster1_clk_cpu_l2
+      - cpu_cluster1_clk_cpu_ace
+    drives_clocks: []
+  npu:
+    rel_hier: u_npu_sub/u_npu_crg
+    module_name: npu_subsys_crg
+    crg_role: SUBSYS
+    subsys_name: NPU
+    all_clocks:
+      - npu_pll_npu
+      - npu_clk_npu_apb
+      - npu_clk_npu_bus_mux__npu_pll_npu
+      - npu_clk_npu_bus_mux__pll_sys
+      - npu_clk_npu_bus__npu_pll_npu
+      - npu_clk_npu_bus__pll_sys
+      - npu_clk_npu_bus
+    drives_clocks: []
+  peri:
+    rel_hier: u_peri_sub/u_peri_crg
+    module_name: peri_subsys_crg
+    crg_role: SUBSYS
+    subsys_name: PERI
+    all_clocks:
+      - peri_pll_audio
+      - peri_ext_gmac_rx_clk
+      - peri_clk_peri_apb
+      - peri_clk_ahb_peri
+      - peri_clk_spi0
+      - peri_clk_gmac_tx
+      - peri_clk_i2s0
+    drives_clocks: []
+artifacts:
+  sdc:
+    hier_prefix_var: CRG_HIER_PREFIX
+    blk_hier_prefix_var: CRG_BLK_HIER_PREFIX
+    subst_vars:
+      hier_prefix: _crg_hp
+      blk_hier_prefix: _crg_blk_hp
+    vc_cdc: soc_full_vc_cdc.sdc
+    dialects:
+      synopsys:
+        modes:
+          default:
+            core: synopsys/modes/soc_full_default_core.sdc
+            standalone: synopsys/modes/soc_full_default_standalone.sdc
+          LP:
+            core: synopsys/modes/soc_full_mode_lp_core.sdc
+            standalone: synopsys/modes/soc_full_mode_lp_standalone.sdc
+          MID:
+            core: synopsys/modes/soc_full_mode_mid_core.sdc
+            standalone: synopsys/modes/soc_full_mode_mid_standalone.sdc
+          NOM:
+            core: synopsys/modes/soc_full_mode_nom_core.sdc
+            standalone: synopsys/modes/soc_full_mode_nom_standalone.sdc
+          TURBO:
+            core: synopsys/modes/soc_full_mode_turbo_core.sdc
+            standalone: synopsys/modes/soc_full_mode_turbo_standalone.sdc
+        dft_modes:
+          stuckat_shift: synopsys/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: synopsys/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: synopsys/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: synopsys/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: synopsys/dft_modes/soc_full_dft_mbist.sdc
+      cadence:
+        modes:
+          default:
+            core: cadence/modes/soc_full_default_core.sdc
+            standalone: cadence/modes/soc_full_default_standalone.sdc
+          LP:
+            core: cadence/modes/soc_full_mode_lp_core.sdc
+            standalone: cadence/modes/soc_full_mode_lp_standalone.sdc
+          MID:
+            core: cadence/modes/soc_full_mode_mid_core.sdc
+            standalone: cadence/modes/soc_full_mode_mid_standalone.sdc
+          NOM:
+            core: cadence/modes/soc_full_mode_nom_core.sdc
+            standalone: cadence/modes/soc_full_mode_nom_standalone.sdc
+          TURBO:
+            core: cadence/modes/soc_full_mode_turbo_core.sdc
+            standalone: cadence/modes/soc_full_mode_turbo_standalone.sdc
+        dft_modes:
+          stuckat_shift: cadence/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: cadence/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: cadence/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: cadence/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: cadence/dft_modes/soc_full_dft_mbist.sdc
+      vivado:
+        modes:
+          default:
+            core: vivado/modes/soc_full_default_core.sdc
+            standalone: vivado/modes/soc_full_default_standalone.sdc
+          LP:
+            core: vivado/modes/soc_full_mode_lp_core.sdc
+            standalone: vivado/modes/soc_full_mode_lp_standalone.sdc
+          MID:
+            core: vivado/modes/soc_full_mode_mid_core.sdc
+            standalone: vivado/modes/soc_full_mode_mid_standalone.sdc
+          NOM:
+            core: vivado/modes/soc_full_mode_nom_core.sdc
+            standalone: vivado/modes/soc_full_mode_nom_standalone.sdc
+          TURBO:
+            core: vivado/modes/soc_full_mode_turbo_core.sdc
+            standalone: vivado/modes/soc_full_mode_turbo_standalone.sdc
+        dft_modes:
+          stuckat_shift: vivado/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: vivado/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: vivado/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: vivado/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: vivado/dft_modes/soc_full_dft_mbist.sdc
+clock_inputs:
+  - port: pll_cpu
+    role: func
+    src_type: LOCAL_PLL
+    async_group: cpu_cluster0__dom_pll_cpu
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 0.5
+    duty_cycle: 50
+    internal: true
+  - port: cpu_cluster1_pll_cpu
+    role: func
+    src_type: LOCAL_PLL
+    async_group: cpu_cluster1__dom_pll_cpu
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 0.5
+    duty_cycle: 50
+    internal: true
+  - port: pll_npu
+    role: func
+    src_type: LOCAL_PLL
+    async_group: npu__dom_pll_npu
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 1
+    duty_cycle: 50
+    internal: true
+  - port: osc_24m
+    role: func
+    src_type: OSC
+    async_group: dom_osc24m
+    source_pin_scope: port
+    target_scope: port
+    default_period_ns: 41.6667
+    duty_cycle: 50
+    internal: false
+  - port: osc_32k
+    role: func
+    src_type: OSC
+    async_group: dom_rtc
+    source_pin_scope: port
+    target_scope: port
+    default_period_ns: 30517.6
+    duty_cycle: 50
+    internal: false
+  - port: ext_gmac_rx_clk
+    role: func
+    src_type: PAD
+    async_group: peri__dom_gmac_rx
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 8
+    duty_cycle: 50
+    internal: false
+  - port: pll_audio
+    role: func
+    src_type: LOCAL_PLL
+    async_group: peri__dom_pll_audio
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 4.06901
+    duty_cycle: 50
+    internal: true
+  - port: pll_ddr
+    role: func
+    src_type: PLL
+    async_group: dom_pll_ddr
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 0.625
+    duty_cycle: 50
+    internal: false
+  - port: pll_sys
+    role: cfg
+    src_type: PLL
+    async_group: dom_pll_sys
+    source_pin_scope: crg_pin
+    target_scope: crg_pin
+    default_period_ns: 0.833333
+    duty_cycle: 50
+    internal: false
+clock_outputs:
+  - port: osc_24m_buf
+    derived_from: [osc_24m]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m]
+  - port: clk_aon_ref
+    derived_from: [osc_24m, osc_32k]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m, dom_rtc]
+    mux_mode: expand
+  - port: clk_rtc
+    derived_from: [osc_32k]
+    default_period_ns: 30517.6
+    async_groups: [dom_rtc]
+  - port: clk_pmu
+    derived_from: [osc_24m, osc_32k]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m, dom_rtc]
+    mux_mode: expand
+  - port: clk_wdt
+    derived_from: [osc_24m, osc_32k]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m, dom_rtc]
+    mux_mode: expand
+  - port: clk_sys_root
+    derived_from: [pll_sys]
+    default_period_ns: 0.833333
+    async_groups: [dom_pll_sys]
+    mux_mode: case
+  - port: clk_sys_div2
+    derived_from: [pll_sys]
+    default_period_ns: 1.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_sys_div4
+    derived_from: [pll_sys]
+    default_period_ns: 3.33333
+    async_groups: [dom_pll_sys]
+  - port: clk_apb_sys
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: clk_axi_fab
+    derived_from: [pll_sys]
+    default_period_ns: 1.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_ahb_fab
+    derived_from: [pll_sys]
+    default_period_ns: 3.33333
+    async_groups: [dom_pll_sys]
+  - port: clk_apb_fab
+    derived_from: [pll_sys]
+    default_period_ns: 6.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_dmac
+    derived_from: [pll_sys]
+    default_period_ns: 1.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_sram_sys
+    derived_from: [pll_sys]
+    default_period_ns: 1.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_ddr_phy
+    derived_from: [pll_ddr]
+    default_period_ns: 0.625
+    async_groups: [dom_pll_ddr]
+  - port: clk_ddr_ctrl
+    derived_from: [pll_ddr]
+    default_period_ns: 1.25
+    async_groups: [dom_pll_ddr]
+  - port: clk_ddr_apb
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: cpu_cluster0__clk_cpu_apb
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: cpu_cluster0__clk_cpu_core0
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_core1
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_core2
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_core3
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_l2
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 1
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_ace
+    derived_from: [pll_cpu, pll_sys]
+    default_period_ns: 2
+    async_groups: [cpu_cluster0__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster0__clk_cpu_dbg
+    derived_from: [pll_sys]
+    default_period_ns: 3.33333
+    async_groups: [dom_pll_sys]
+  - port: cpu_cluster1__clk_cpu_apb
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: cpu_cluster1__clk_cpu_core0
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_core1
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_core2
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_core3
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 0.5
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_l2
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 1
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_ace
+    derived_from: [cpu_cluster1_pll_cpu, pll_sys]
+    default_period_ns: 2
+    async_groups: [cpu_cluster1__dom_pll_cpu, dom_pll_sys]
+    mux_mode: expand
+  - port: cpu_cluster1__clk_cpu_dbg
+    derived_from: [pll_sys]
+    default_period_ns: 3.33333
+    async_groups: [dom_pll_sys]
+  - port: clk_npu_apb
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: clk_npu_core0
+    derived_from: [pll_npu, pll_sys]
+    default_period_ns: 1
+    async_groups: [npu__dom_pll_npu, dom_pll_sys]
+    mux_mode: expand
+  - port: clk_npu_core1
+    derived_from: [pll_npu, pll_sys]
+    default_period_ns: 1
+    async_groups: [npu__dom_pll_npu, dom_pll_sys]
+    mux_mode: expand
+  - port: clk_npu_sram
+    derived_from: [pll_npu, pll_sys]
+    default_period_ns: 1
+    async_groups: [npu__dom_pll_npu, dom_pll_sys]
+    mux_mode: expand
+  - port: clk_npu_dma
+    derived_from: [pll_sys]
+    default_period_ns: 1.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_npu_cfg
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: clk_peri_apb
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: clk_ahb_peri
+    derived_from: [pll_sys]
+    default_period_ns: 6.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_uart0
+    derived_from: [osc_24m]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m]
+  - port: clk_uart1
+    derived_from: [osc_24m]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m]
+  - port: clk_spi0
+    derived_from: [pll_sys]
+    default_period_ns: 6.66667
+    async_groups: [peri__dom_spi0]
+  - port: clk_i2c0
+    derived_from: [pll_sys]
+    default_period_ns: 10
+    async_groups: [dom_pll_sys]
+  - port: clk_usb_ref
+    derived_from: [osc_24m]
+    default_period_ns: 41.6667
+    async_groups: [dom_osc24m]
+  - port: clk_gmac_tx
+    derived_from: [pll_sys]
+    default_period_ns: 6.66667
+    async_groups: [dom_pll_sys]
+  - port: clk_gmac_rx
+    derived_from: [ext_gmac_rx_clk]
+    default_period_ns: 8
+    async_groups: [peri__dom_gmac_rx]
+  - port: clk_i2s0
+    derived_from: [pll_audio]
+    default_period_ns: 8.13802
+    async_groups: [peri__dom_pll_audio]
+clken_outputs:
+  - port: cpu_cluster0__aclken_cpu_dbg
+    crg_id: cpu_cluster0
+    derived_from: [pll_sys]
+    default_ratio: 3
+    clken_pin: u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_aclken_cpu_dbg/clken_out
+  - port: cpu_cluster1__aclken_cpu_dbg
+    crg_id: cpu_cluster1
+    derived_from: [pll_sys]
+    default_ratio: 3
+    clken_pin: u_cpu_sub/u_cluster1/u_cpu_crg/u_clk_tree/u_aclken_cpu_dbg/clken_out
+  - port: pclken_peri_apb
+    crg_id: peri
+    derived_from: [pll_sys]
+    default_ratio: 2
+    clken_pin: u_peri_sub/u_peri_crg/u_clk_tree/u_pclken_peri_apb/clken_out
+domain_metadata:
+  - name: cpu_cluster0__dom_pll_cpu
+    ownership: local
+    source_ports: [pll_cpu]
+  - name: cpu_cluster1__dom_pll_cpu
+    ownership: local
+    source_ports: [cpu_cluster1_pll_cpu]
+  - name: dom_osc24m
+    ownership: local
+    source_ports: [osc_24m]
+  - name: dom_pll_ddr
+    ownership: local
+    source_ports: [pll_ddr]
+  - name: dom_pll_sys
+    ownership: local
+    source_ports: [pll_sys]
+  - name: dom_rtc
+    ownership: local
+    source_ports: [osc_32k]
+  - name: npu__dom_pll_npu
+    ownership: local
+    source_ports: [pll_npu]
+  - name: peri__dom_gmac_rx
+    ownership: local
+    source_ports: [ext_gmac_rx_clk]
+  - name: peri__dom_pll_audio
+    ownership: local
+    source_ports: [pll_audio]
+  - name: peri__dom_spi0
+    ownership: local
+    source_ports: [pll_sys]
+hw_req_inputs:
+  - port: hw_clk_req_clk_axi_fab
+    crg_id: top_crg
+    dst_clk: clk_sys_root
+    dst_domains: [dom_pll_sys]
+    dst_root_ports: [pll_sys]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: true
+    bit_index: 0
+    data_pin_suffixes: ["/d_async[0]"]
+    sync_inst_variants:
+      - u_top_crg/u_clk_tree/u_sync_grp_sys_fab/gen_hw_req/u_sync_hw_req
+      - u_top_crg/u_clk_tree/u_sync_grp_sys_fab/gen_hw_req.u_sync_hw_req
+  - port: hw_clk_req_clk_dmac
+    crg_id: top_crg
+    dst_clk: clk_sys_div2
+    dst_domains: [dom_pll_sys]
+    dst_root_ports: [pll_sys]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: false
+    data_pin_suffixes: [/d_async, "/d_async[0]"]
+    sync_inst_variants:
+      - u_top_crg/u_rst_tree/u_cbc_rst_dmac_n/gen_hw_req/u_sync_hw_req
+      - u_top_crg/u_rst_tree/u_cbc_rst_dmac_n/gen_hw_req.u_sync_hw_req
+  - port: hw_clk_req_clk_sram_sys
+    crg_id: top_crg
+    dst_clk: clk_sys_div2
+    dst_domains: [dom_pll_sys]
+    dst_root_ports: [pll_sys]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: false
+    data_pin_suffixes: [/d_async, "/d_async[0]"]
+    sync_inst_variants:
+      - u_top_crg/u_clk_tree/u_clk_sram_sys_icg/gen_hw_req/u_sync_hw_req
+      - u_top_crg/u_clk_tree/u_clk_sram_sys_icg/gen_hw_req.u_sync_hw_req
+  - port: cpu_cluster0__hw_clk_req_clk_cpu_ace
+    crg_id: cpu_cluster0
+    dst_clk: clk_cpu_bus
+    dst_domains: [cpu_cluster0__dom_pll_cpu, dom_pll_sys, dom_osc24m]
+    dst_root_ports: [pll_cpu, pll_sys, osc_24m]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: true
+    bit_index: 1
+    data_pin_suffixes: ["/d_async[1]"]
+    sync_inst_variants:
+      - u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_sync_grp_cpu_fab/gen_hw_req/u_sync_hw_req
+      - u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_sync_grp_cpu_fab/gen_hw_req.u_sync_hw_req
+  - port: cpu_cluster1__hw_clk_req_clk_cpu_ace
+    crg_id: cpu_cluster1
+    dst_clk: clk_cpu_bus
+    dst_domains: [cpu_cluster1__dom_pll_cpu, dom_pll_sys, dom_osc24m]
+    dst_root_ports: [cpu_cluster1_pll_cpu, pll_sys, osc_24m]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: true
+    bit_index: 1
+    data_pin_suffixes: ["/d_async[1]"]
+    sync_inst_variants:
+      - u_cpu_sub/u_cluster1/u_cpu_crg/u_clk_tree/u_sync_grp_cpu_fab/gen_hw_req/u_sync_hw_req
+      - u_cpu_sub/u_cluster1/u_cpu_crg/u_clk_tree/u_sync_grp_cpu_fab/gen_hw_req.u_sync_hw_req
+  - port: hw_clk_req_clk_npu_dma
+    crg_id: npu
+    dst_clk: clk_sys_div2
+    dst_domains: [dom_pll_sys]
+    dst_root_ports: [pll_sys]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: false
+    data_pin_suffixes: [/d_async, "/d_async[0]"]
+    sync_inst_variants:
+      - u_npu_sub/u_npu_crg/u_rst_tree/u_cbc_rst_npu_dma_n/gen_hw_req/u_sync_hw_req
+      - u_npu_sub/u_npu_crg/u_rst_tree/u_cbc_rst_npu_dma_n/gen_hw_req.u_sync_hw_req
+  - port: hw_clk_req_pclken_peri_apb
+    crg_id: peri
+    dst_clk: clk_sys_div4
+    dst_domains: [dom_pll_sys]
+    dst_root_ports: [pll_sys]
+    resolved_in_crg: false
+    src_clk: null
+    src_crg_id: null
+    sync_stages: 2
+    is_vector: false
+    data_pin_suffixes: [/d_async, "/d_async[0]"]
+    sync_inst_variants:
+      - u_peri_sub/u_peri_crg/u_clk_tree/u_pclken_peri_apb/gen_hw_req/u_sync_hw_req
+      - u_peri_sub/u_peri_crg/u_clk_tree/u_pclken_peri_apb/gen_hw_req.u_sync_hw_req
+reset_inputs:
+  - port: por_rst_n
+    src_type: POR
+    active_low: true
+    owner_when_integrated: parent
+    targets:
+      - kind: pin
+        path: u_top_crg/por_rst_n
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/por_rst_n
+      - kind: pin
+        path: u_cpu_sub/u_cluster1/u_cpu_crg/por_rst_n
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/por_rst_n
+      - kind: pin
+        path: u_peri_sub/u_peri_crg/por_rst_n
+  - port: ext_pad_rst_n
+    src_type: EXT
+    active_low: true
+    owner_when_integrated: crg
+    targets:
+      - kind: pin
+        path: u_top_crg/ext_pad_rst_n
+    crg_id: top_crg
+  - port: wdt_rst_req
+    src_type: WDT
+    active_low: false
+    owner_when_integrated: crg
+    targets:
+      - kind: pin
+        path: u_top_crg/wdt_rst_req
+    crg_id: top_crg
+  - port: dbg_sys_rst_req
+    src_type: DBG
+    active_low: false
+    owner_when_integrated: crg
+    targets:
+      - kind: pin
+        path: u_top_crg/dbg_sys_rst_req
+    crg_id: top_crg
+  - port: sw_glb_rst_n
+    src_type: SW_GLB
+    active_low: true
+    owner_when_integrated: crg
+    targets:
+      - kind: pin
+        path: u_top_crg/sw_glb_rst_n
+    crg_id: top_crg
+internal_cdc_pairs:
+  - src_port: pll_sys
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: true
+  - src_port: osc_32k
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: osc_32k
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: osc_32k
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_ddr
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: pll_ddr
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: pll_ddr
+    stages: 2
+    has_multibit_bus: true
+  - src_port: pll_ddr
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_32k
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_cpu
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: pll_cpu
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: pll_cpu
+    stages: 2
+    has_multibit_bus: true
+  - src_port: pll_cpu
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: cpu_cluster1_pll_cpu
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: cpu_cluster1_pll_cpu
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: cpu_cluster1_pll_cpu
+    stages: 2
+    has_multibit_bus: true
+  - src_port: cpu_cluster1_pll_cpu
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_npu
+    dst_port: osc_24m
+    stages: 2
+    has_multibit_bus: false
+  - src_port: osc_24m
+    dst_port: pll_npu
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: pll_npu
+    stages: 2
+    has_multibit_bus: true
+  - src_port: pll_npu
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: pll_audio
+    stages: 2
+    has_multibit_bus: true
+  - src_port: pll_audio
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+  - src_port: pll_sys
+    dst_port: ext_gmac_rx_clk
+    stages: 2
+    has_multibit_bus: false
+  - src_port: ext_gmac_rx_clk
+    dst_port: pll_sys
+    stages: 2
+    has_multibit_bus: false
+default_view:
+  clock_periods_ns:
+    cpu_cluster0_pll_cpu: 0.5
+    cpu_cluster1_pll_cpu: 0.5
+    npu_pll_npu: 1
+    osc_24m: 41.6667
+    osc_32k: 30517.6
+    peri_ext_gmac_rx_clk: 8
+    peri_pll_audio: 4.069
+    pll_ddr: 0.625
+    pll_sys: 0.8333
+    clk_aon_ref_mux__osc_24m: 41.6667
+    clk_aon_ref_mux__osc_32k: 30517.6
+    clk_sys_div2: 1.6667
+    clk_sys_div4: 3.3333
+    clk_axi_fab: 1.6667
+    clk_ahb_fab: 3.3333
+    clk_apb_fab: 6.6667
+    clk_ddr_ctrl: 1.25
+    clk_apb_sys: 10
+    cpu_cluster0_clk_cpu_apb: 10
+    cpu_cluster0_clk_cpu_bus_mux__cpu_cluster0_pll_cpu: 0.5
+    cpu_cluster0_clk_cpu_bus_mux__pll_sys: 0.8333
+    cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu: 0.5
+    cpu_cluster0_clk_cpu_bus__pll_sys: 0.8333
+    cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu: 1
+    cpu_cluster0_clk_cpu_l2__pll_sys: 1.6667
+    cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu: 2
+    cpu_cluster0_clk_cpu_ace__pll_sys: 3.3333
+    cpu_cluster1_clk_cpu_apb: 10
+    cpu_cluster1_clk_cpu_bus_mux__cpu_cluster1_pll_cpu: 0.5
+    cpu_cluster1_clk_cpu_bus_mux__pll_sys: 0.8333
+    cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu: 0.5
+    cpu_cluster1_clk_cpu_bus__pll_sys: 0.8333
+    cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu: 1
+    cpu_cluster1_clk_cpu_l2__pll_sys: 1.6667
+    cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu: 2
+    cpu_cluster1_clk_cpu_ace__pll_sys: 3.3333
+    npu_clk_npu_apb: 10
+    npu_clk_npu_bus_mux__npu_pll_npu: 1
+    npu_clk_npu_bus_mux__pll_sys: 1.6667
+    npu_clk_npu_bus__npu_pll_npu: 1
+    npu_clk_npu_bus__pll_sys: 1.6667
+    peri_clk_peri_apb: 10
+    peri_clk_ahb_peri: 6.6667
+    peri_clk_spi0: 6.6667
+    peri_clk_gmac_tx: 6.6667
+    peri_clk_i2s0: 8.138
+  clock_sources:
+    cpu_cluster0_pll_cpu:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+          crg_id: cpu_cluster0
+    cpu_cluster1_pll_cpu:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_cpu_sub/u_cluster1/u_cpu_crg/pll_cpu
+          crg_id: cpu_cluster1
+    npu_pll_npu:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_npu_sub/u_npu_crg/pll_npu
+          crg_id: npu
+    osc_24m:
+      scope: port
+      target_scope: port
+      targets:
+        - kind: port
+          path: osc_24m
+    osc_32k:
+      scope: port
+      target_scope: port
+      targets:
+        - kind: port
+          path: osc_32k
+    peri_ext_gmac_rx_clk:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_peri_sub/u_peri_crg/ext_gmac_rx_clk
+          crg_id: peri
+    peri_pll_audio:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_peri_sub/u_peri_crg/pll_audio
+          crg_id: peri
+    pll_ddr:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_top_crg/pll_ddr
+          crg_id: top_crg
+    pll_sys:
+      scope: crg_pin
+      target_scope: crg_pin
+      targets:
+        - kind: pin
+          path: u_top_crg/pll_sys
+          crg_id: top_crg
+  output_clocks:
+    osc_24m_buf: [osc_24m]
+    clk_aon_ref: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+    clk_rtc: [osc_32k]
+    clk_pmu: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+    clk_wdt: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+    clk_sys_root: [pll_sys]
+    clk_sys_div2: [clk_sys_div2]
+    clk_sys_div4: [clk_sys_div4]
+    clk_apb_sys: [clk_apb_sys]
+    clk_axi_fab: [clk_axi_fab]
+    clk_ahb_fab: [clk_ahb_fab]
+    clk_apb_fab: [clk_apb_fab]
+    clk_dmac: [clk_sys_div2]
+    clk_sram_sys: [clk_sys_div2]
+    clk_ddr_phy: [pll_ddr]
+    clk_ddr_ctrl: [clk_ddr_ctrl]
+    clk_ddr_apb: [clk_apb_sys]
+    cpu_cluster0__clk_cpu_apb: [cpu_cluster0_clk_cpu_apb]
+    cpu_cluster0__clk_cpu_core0:
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+    cpu_cluster0__clk_cpu_core1:
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+    cpu_cluster0__clk_cpu_core2:
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+    cpu_cluster0__clk_cpu_core3:
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+    cpu_cluster0__clk_cpu_l2:
+      - cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_l2__pll_sys
+    cpu_cluster0__clk_cpu_ace:
+      - cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_ace__pll_sys
+    cpu_cluster0__clk_cpu_dbg: [clk_sys_div4]
+    cpu_cluster1__clk_cpu_apb: [cpu_cluster1_clk_cpu_apb]
+    cpu_cluster1__clk_cpu_core0:
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+    cpu_cluster1__clk_cpu_core1:
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+    cpu_cluster1__clk_cpu_core2:
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+    cpu_cluster1__clk_cpu_core3:
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+    cpu_cluster1__clk_cpu_l2:
+      - cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_l2__pll_sys
+    cpu_cluster1__clk_cpu_ace:
+      - cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_ace__pll_sys
+    cpu_cluster1__clk_cpu_dbg: [clk_sys_div4]
+    clk_npu_apb: [npu_clk_npu_apb]
+    clk_npu_core0: [npu_clk_npu_bus__npu_pll_npu, npu_clk_npu_bus__pll_sys]
+    clk_npu_core1: [npu_clk_npu_bus__npu_pll_npu, npu_clk_npu_bus__pll_sys]
+    clk_npu_sram: [npu_clk_npu_bus__npu_pll_npu, npu_clk_npu_bus__pll_sys]
+    clk_npu_dma: [clk_sys_div2]
+    clk_npu_cfg: [npu_clk_npu_apb]
+    clk_peri_apb: [peri_clk_peri_apb]
+    clk_ahb_peri: [peri_clk_ahb_peri]
+    clk_uart0: [osc_24m]
+    clk_uart1: [osc_24m]
+    clk_spi0: [peri_clk_spi0]
+    clk_i2c0: [peri_clk_peri_apb]
+    clk_usb_ref: [osc_24m]
+    clk_gmac_tx: [peri_clk_gmac_tx]
+    clk_gmac_rx: [peri_ext_gmac_rx_clk]
+    clk_i2s0: [peri_clk_i2s0]
+  domains:
+    cpu_cluster0__dom_pll_cpu:
+      - cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus_mux__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu
+    cpu_cluster1__dom_pll_cpu:
+      - cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus_mux__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu
+    dom_osc24m: [osc_24m, clk_aon_ref_mux__osc_24m]
+    dom_pll_ddr: [pll_ddr, clk_ddr_ctrl]
+    dom_pll_sys:
+      - pll_sys
+      - clk_sys_div2
+      - clk_sys_div4
+      - clk_axi_fab
+      - clk_ahb_fab
+      - clk_apb_fab
+      - clk_apb_sys
+      - cpu_cluster0_clk_cpu_apb
+      - cpu_cluster0_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+      - cpu_cluster0_clk_cpu_l2__pll_sys
+      - cpu_cluster0_clk_cpu_ace__pll_sys
+      - cpu_cluster1_clk_cpu_apb
+      - cpu_cluster1_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+      - cpu_cluster1_clk_cpu_l2__pll_sys
+      - cpu_cluster1_clk_cpu_ace__pll_sys
+      - npu_clk_npu_apb
+      - npu_clk_npu_bus_mux__pll_sys
+      - npu_clk_npu_bus__pll_sys
+      - peri_clk_peri_apb
+      - peri_clk_ahb_peri
+      - peri_clk_gmac_tx
+    dom_rtc: [osc_32k, clk_aon_ref_mux__osc_32k]
+    npu__dom_pll_npu:
+      - npu_pll_npu
+      - npu_clk_npu_bus_mux__npu_pll_npu
+      - npu_clk_npu_bus__npu_pll_npu
+    peri__dom_gmac_rx: [peri_ext_gmac_rx_clk]
+    peri__dom_pll_audio: [peri_pll_audio, peri_clk_i2s0]
+    peri__dom_spi0: [peri_clk_spi0]
+  exclusive_pairs:
+    - name: grp_mux_cpu_cluster0_clk_cpu_bus_mux
+      relation: physically_exclusive
+      branches:
+        -
+          - cpu_cluster0_clk_cpu_bus_mux__cpu_cluster0_pll_cpu
+          - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+          - cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu
+          - cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu
+        -
+          - cpu_cluster0_clk_cpu_bus_mux__pll_sys
+          - cpu_cluster0_clk_cpu_bus__pll_sys
+          - cpu_cluster0_clk_cpu_l2__pll_sys
+          - cpu_cluster0_clk_cpu_ace__pll_sys
+    - name: grp_mux_cpu_cluster1_clk_cpu_bus_mux
+      relation: physically_exclusive
+      branches:
+        -
+          - cpu_cluster1_clk_cpu_bus_mux__cpu_cluster1_pll_cpu
+          - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+          - cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu
+          - cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu
+        -
+          - cpu_cluster1_clk_cpu_bus_mux__pll_sys
+          - cpu_cluster1_clk_cpu_bus__pll_sys
+          - cpu_cluster1_clk_cpu_l2__pll_sys
+          - cpu_cluster1_clk_cpu_ace__pll_sys
+    - name: grp_mux_npu_clk_npu_bus_mux
+      relation: physically_exclusive
+      branches:
+        - [npu_clk_npu_bus_mux__npu_pll_npu, npu_clk_npu_bus__npu_pll_npu]
+        - [npu_clk_npu_bus_mux__pll_sys, npu_clk_npu_bus__pll_sys]
+    - name: grp_mux_top_crg_clk_aon_ref
+      relation: physically_exclusive
+      branches:
+        - [clk_aon_ref_mux__osc_24m]
+        - [clk_aon_ref_mux__osc_32k]
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    osc_24m_buf: 41.6667
+    clk_aon_ref: 41.6667
+    clk_rtc: 30517.6
+    clk_pmu: 41.6667
+    clk_wdt: 41.6667
+    clk_sys_root: 0.8333
+    clk_sys_div2: 1.6667
+    clk_sys_div4: 3.3333
+    clk_apb_sys: 10
+    clk_axi_fab: 1.6667
+    clk_ahb_fab: 3.3333
+    clk_apb_fab: 6.6667
+    clk_dmac: 1.6667
+    clk_sram_sys: 1.6667
+    clk_ddr_phy: 0.625
+    clk_ddr_ctrl: 1.25
+    clk_ddr_apb: 10
+    cpu_cluster0__clk_cpu_apb: 10
+    cpu_cluster0__clk_cpu_core0: 0.5
+    cpu_cluster0__clk_cpu_core1: 0.5
+    cpu_cluster0__clk_cpu_core2: 0.5
+    cpu_cluster0__clk_cpu_core3: 0.5
+    cpu_cluster0__clk_cpu_l2: 1
+    cpu_cluster0__clk_cpu_ace: 2
+    cpu_cluster0__clk_cpu_dbg: 3.3333
+    cpu_cluster1__clk_cpu_apb: 10
+    cpu_cluster1__clk_cpu_core0: 0.5
+    cpu_cluster1__clk_cpu_core1: 0.5
+    cpu_cluster1__clk_cpu_core2: 0.5
+    cpu_cluster1__clk_cpu_core3: 0.5
+    cpu_cluster1__clk_cpu_l2: 1
+    cpu_cluster1__clk_cpu_ace: 2
+    cpu_cluster1__clk_cpu_dbg: 3.3333
+    clk_npu_apb: 10
+    clk_npu_core0: 1
+    clk_npu_core1: 1
+    clk_npu_sram: 1
+    clk_npu_dma: 1.6667
+    clk_npu_cfg: 10
+    clk_peri_apb: 10
+    clk_ahb_peri: 6.6667
+    clk_uart0: 41.6667
+    clk_uart1: 41.6667
+    clk_spi0: 6.6667
+    clk_i2c0: 10
+    clk_usb_ref: 41.6667
+    clk_gmac_tx: 6.6667
+    clk_gmac_rx: 8
+    clk_i2s0: 8.138
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 3
+    cpu_cluster1__aclken_cpu_dbg: 3
+    pclken_peri_apb: 2
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg: [clk_sys_div4]
+    cpu_cluster1__aclken_cpu_dbg: [clk_sys_div4]
+    pclken_peri_apb: [clk_sys_div4]
+  inst_clocks:
+    top_crg:
+      - osc_32k
+      - osc_24m
+      - pll_sys
+      - pll_ddr
+      - clk_aon_ref_mux__osc_24m
+      - clk_aon_ref_mux__osc_32k
+      - clk_sys_div2
+      - clk_sys_div4
+      - clk_axi_fab
+      - clk_ahb_fab
+      - clk_apb_fab
+      - clk_ddr_ctrl
+      - clk_apb_sys
+    cpu_cluster0:
+      - cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_apb
+      - cpu_cluster0_clk_cpu_bus_mux__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+      - cpu_cluster0_clk_cpu_l2__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_l2__pll_sys
+      - cpu_cluster0_clk_cpu_ace__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_ace__pll_sys
+    cpu_cluster1:
+      - cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_apb
+      - cpu_cluster1_clk_cpu_bus_mux__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus_mux__pll_sys
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+      - cpu_cluster1_clk_cpu_l2__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_l2__pll_sys
+      - cpu_cluster1_clk_cpu_ace__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_ace__pll_sys
+    npu:
+      - npu_pll_npu
+      - npu_clk_npu_apb
+      - npu_clk_npu_bus_mux__npu_pll_npu
+      - npu_clk_npu_bus_mux__pll_sys
+      - npu_clk_npu_bus__npu_pll_npu
+      - npu_clk_npu_bus__pll_sys
+    peri:
+      - peri_pll_audio
+      - peri_ext_gmac_rx_clk
+      - peri_clk_peri_apb
+      - peri_clk_ahb_peri
+      - peri_clk_spi0
+      - peri_clk_gmac_tx
+      - peri_clk_i2s0
+  hw_req_dst_clocks:
+    hw_clk_req_clk_axi_fab: [pll_sys]
+    hw_clk_req_clk_dmac: [clk_sys_div2]
+    hw_clk_req_clk_sram_sys: [clk_sys_div2]
+    cpu_cluster0__hw_clk_req_clk_cpu_ace:
+      - cpu_cluster0_clk_cpu_bus__cpu_cluster0_pll_cpu
+      - cpu_cluster0_clk_cpu_bus__pll_sys
+    cpu_cluster1__hw_clk_req_clk_cpu_ace:
+      - cpu_cluster1_clk_cpu_bus__cpu_cluster1_pll_cpu
+      - cpu_cluster1_clk_cpu_bus__pll_sys
+    hw_clk_req_clk_npu_dma: [clk_sys_div2]
+    hw_clk_req_pclken_peri_apb: [clk_sys_div4]
+  external_boundary_clocks: []
+  shared_root_clocks: []
+modes:
+  - name: LP
+    sub_modes:
+      top_crg:
+        mode: null
+        voltage_mv: null
+      cpu_cluster0:
+        mode: LP
+        voltage_mv: 650
+      cpu_cluster1:
+        mode: LP
+        voltage_mv: 650
+      npu:
+        mode: LP
+        voltage_mv: 650
+      peri:
+        mode: null
+        voltage_mv: null
+    clock_periods_ns:
+      cpu_cluster0_pll_cpu: 0.5
+      cpu_cluster1_pll_cpu: 0.5
+      npu_pll_npu: 1
+      osc_24m: 41.6667
+      osc_32k: 30517.6
+      peri_ext_gmac_rx_clk: 8
+      peri_pll_audio: 4.069
+      pll_ddr: 0.625
+      pll_sys: 0.8333
+      clk_aon_ref_mux__osc_24m: 41.6667
+      clk_aon_ref_mux__osc_32k: 30517.6
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_ddr_ctrl: 1.25
+      clk_apb_sys: 10
+      cpu_cluster0_clk_cpu_apb: 10
+      cpu_cluster0_clk_cpu_bus: 41.6667
+      cpu_cluster0_clk_cpu_l2: 83.3333
+      cpu_cluster0_clk_cpu_ace: 166.667
+      cpu_cluster1_clk_cpu_apb: 10
+      cpu_cluster1_clk_cpu_bus: 41.6667
+      cpu_cluster1_clk_cpu_l2: 83.3333
+      cpu_cluster1_clk_cpu_ace: 166.667
+      npu_clk_npu_apb: 10
+      npu_clk_npu_bus: 41.6667
+      peri_clk_peri_apb: 10
+      peri_clk_ahb_peri: 6.6667
+      peri_clk_spi0: 6.6667
+      peri_clk_gmac_tx: 6.6667
+      peri_clk_i2s0: 8.138
+    clock_sources:
+      cpu_cluster0_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster0
+      cpu_cluster1_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster1/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster1
+      npu_pll_npu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_npu_sub/u_npu_crg/pll_npu
+            crg_id: npu
+      osc_24m:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_24m
+      osc_32k:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_32k
+      peri_ext_gmac_rx_clk:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/ext_gmac_rx_clk
+            crg_id: peri
+      peri_pll_audio:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/pll_audio
+            crg_id: peri
+      pll_ddr:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_ddr
+            crg_id: top_crg
+      pll_sys:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_sys
+            crg_id: top_crg
+    output_clocks:
+      osc_24m_buf: [osc_24m]
+      clk_aon_ref: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_rtc: [osc_32k]
+      clk_pmu: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_wdt: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_sys_root: [pll_sys]
+      clk_sys_div2: [clk_sys_div2]
+      clk_sys_div4: [clk_sys_div4]
+      clk_apb_sys: [clk_apb_sys]
+      clk_axi_fab: [clk_axi_fab]
+      clk_ahb_fab: [clk_ahb_fab]
+      clk_apb_fab: [clk_apb_fab]
+      clk_dmac: [clk_sys_div2]
+      clk_sram_sys: [clk_sys_div2]
+      clk_ddr_phy: [pll_ddr]
+      clk_ddr_ctrl: [clk_ddr_ctrl]
+      clk_ddr_apb: [clk_apb_sys]
+      cpu_cluster0__clk_cpu_apb: [cpu_cluster0_clk_cpu_apb]
+      cpu_cluster0__clk_cpu_core0: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core1: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core2: []
+      cpu_cluster0__clk_cpu_core3: []
+      cpu_cluster0__clk_cpu_l2: [cpu_cluster0_clk_cpu_l2]
+      cpu_cluster0__clk_cpu_ace: [cpu_cluster0_clk_cpu_ace]
+      cpu_cluster0__clk_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__clk_cpu_apb: [cpu_cluster1_clk_cpu_apb]
+      cpu_cluster1__clk_cpu_core0: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core1: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core2: []
+      cpu_cluster1__clk_cpu_core3: []
+      cpu_cluster1__clk_cpu_l2: [cpu_cluster1_clk_cpu_l2]
+      cpu_cluster1__clk_cpu_ace: [cpu_cluster1_clk_cpu_ace]
+      cpu_cluster1__clk_cpu_dbg: [clk_sys_div4]
+      clk_npu_apb: [npu_clk_npu_apb]
+      clk_npu_core0: [npu_clk_npu_bus]
+      clk_npu_core1: []
+      clk_npu_sram: [npu_clk_npu_bus]
+      clk_npu_dma: [clk_sys_div2]
+      clk_npu_cfg: [npu_clk_npu_apb]
+      clk_peri_apb: [peri_clk_peri_apb]
+      clk_ahb_peri: [peri_clk_ahb_peri]
+      clk_uart0: [osc_24m]
+      clk_uart1: [osc_24m]
+      clk_spi0: [peri_clk_spi0]
+      clk_i2c0: [peri_clk_peri_apb]
+      clk_usb_ref: [osc_24m]
+      clk_gmac_tx: [peri_clk_gmac_tx]
+      clk_gmac_rx: [peri_ext_gmac_rx_clk]
+      clk_i2s0: [peri_clk_i2s0]
+    domains:
+      cpu_cluster0__dom_pll_cpu: [cpu_cluster0_pll_cpu]
+      cpu_cluster1__dom_pll_cpu: [cpu_cluster1_pll_cpu]
+      dom_osc24m:
+        - osc_24m
+        - clk_aon_ref_mux__osc_24m
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+        - npu_clk_npu_bus
+      dom_pll_ddr: [pll_ddr, clk_ddr_ctrl]
+      dom_pll_sys:
+        - pll_sys
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_apb_sys
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_apb
+        - npu_clk_npu_apb
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_gmac_tx
+      dom_rtc: [osc_32k, clk_aon_ref_mux__osc_32k]
+      npu__dom_pll_npu: [npu_pll_npu]
+      peri__dom_gmac_rx: [peri_ext_gmac_rx_clk]
+      peri__dom_pll_audio: [peri_pll_audio, peri_clk_i2s0]
+      peri__dom_spi0: [peri_clk_spi0]
+    exclusive_pairs:
+      - name: grp_mux_top_crg_clk_aon_ref
+        relation: physically_exclusive
+        branches:
+          - [clk_aon_ref_mux__osc_24m]
+          - [clk_aon_ref_mux__osc_32k]
+    explicit_async_pairs: []
+    gated_off_outputs:
+      - cpu_cluster0__clk_cpu_core2
+      - cpu_cluster0__clk_cpu_core3
+      - cpu_cluster1__clk_cpu_core2
+      - cpu_cluster1__clk_cpu_core3
+      - clk_npu_core1
+    output_periods_ns:
+      osc_24m_buf: 41.6667
+      clk_aon_ref: 41.6667
+      clk_rtc: 30517.6
+      clk_pmu: 41.6667
+      clk_wdt: 41.6667
+      clk_sys_root: 0.8333
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_apb_sys: 10
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_dmac: 1.6667
+      clk_sram_sys: 1.6667
+      clk_ddr_phy: 0.625
+      clk_ddr_ctrl: 1.25
+      clk_ddr_apb: 10
+      cpu_cluster0__clk_cpu_apb: 10
+      cpu_cluster0__clk_cpu_core0: 41.6667
+      cpu_cluster0__clk_cpu_core1: 41.6667
+      cpu_cluster0__clk_cpu_core2: null
+      cpu_cluster0__clk_cpu_core3: null
+      cpu_cluster0__clk_cpu_l2: 83.3333
+      cpu_cluster0__clk_cpu_ace: 166.667
+      cpu_cluster0__clk_cpu_dbg: 3.3333
+      cpu_cluster1__clk_cpu_apb: 10
+      cpu_cluster1__clk_cpu_core0: 41.6667
+      cpu_cluster1__clk_cpu_core1: 41.6667
+      cpu_cluster1__clk_cpu_core2: null
+      cpu_cluster1__clk_cpu_core3: null
+      cpu_cluster1__clk_cpu_l2: 83.3333
+      cpu_cluster1__clk_cpu_ace: 166.667
+      cpu_cluster1__clk_cpu_dbg: 3.3333
+      clk_npu_apb: 10
+      clk_npu_core0: 41.6667
+      clk_npu_core1: null
+      clk_npu_sram: 41.6667
+      clk_npu_dma: 1.6667
+      clk_npu_cfg: 10
+      clk_peri_apb: 10
+      clk_ahb_peri: 6.6667
+      clk_uart0: 41.6667
+      clk_uart1: 41.6667
+      clk_spi0: 6.6667
+      clk_i2c0: 10
+      clk_usb_ref: 41.6667
+      clk_gmac_tx: 6.6667
+      clk_gmac_rx: 8
+      clk_i2s0: 8.138
+    clken_ratios:
+      cpu_cluster0__aclken_cpu_dbg: 3
+      cpu_cluster1__aclken_cpu_dbg: 3
+      pclken_peri_apb: 2
+    clken_parent_clocks:
+      cpu_cluster0__aclken_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__aclken_cpu_dbg: [clk_sys_div4]
+      pclken_peri_apb: [clk_sys_div4]
+    inst_clocks:
+      top_crg:
+        - osc_32k
+        - osc_24m
+        - pll_sys
+        - pll_ddr
+        - clk_aon_ref_mux__osc_24m
+        - clk_aon_ref_mux__osc_32k
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_ddr_ctrl
+        - clk_apb_sys
+      cpu_cluster0:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      npu: [npu_pll_npu, npu_clk_npu_apb, npu_clk_npu_bus]
+      peri:
+        - peri_pll_audio
+        - peri_ext_gmac_rx_clk
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_spi0
+        - peri_clk_gmac_tx
+        - peri_clk_i2s0
+    hw_req_dst_clocks:
+      hw_clk_req_clk_axi_fab: [pll_sys]
+      hw_clk_req_clk_dmac: [clk_sys_div2]
+      hw_clk_req_clk_sram_sys: [clk_sys_div2]
+      cpu_cluster0__hw_clk_req_clk_cpu_ace: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster1__hw_clk_req_clk_cpu_ace: [cpu_cluster1_clk_cpu_bus]
+      hw_clk_req_clk_npu_dma: [clk_sys_div2]
+      hw_clk_req_pclken_peri_apb: [clk_sys_div4]
+    external_boundary_clocks: []
+    shared_root_clocks: []
+  - name: MID
+    sub_modes:
+      top_crg:
+        mode: null
+        voltage_mv: null
+      cpu_cluster0:
+        mode: MID
+        voltage_mv: 750
+      cpu_cluster1:
+        mode: MID
+        voltage_mv: 750
+      npu:
+        mode: MID
+        voltage_mv: 720
+      peri:
+        mode: null
+        voltage_mv: null
+    clock_periods_ns:
+      cpu_cluster0_pll_cpu: 0.5
+      cpu_cluster1_pll_cpu: 0.5
+      npu_pll_npu: 1
+      osc_24m: 41.6667
+      osc_32k: 30517.6
+      peri_ext_gmac_rx_clk: 8
+      peri_pll_audio: 4.069
+      pll_ddr: 0.625
+      pll_sys: 0.8333
+      clk_aon_ref_mux__osc_24m: 41.6667
+      clk_aon_ref_mux__osc_32k: 30517.6
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_ddr_ctrl: 1.25
+      clk_apb_sys: 10
+      cpu_cluster0_clk_cpu_apb: 10
+      cpu_cluster0_clk_cpu_bus: 1.6667
+      cpu_cluster0_clk_cpu_l2: 3.3333
+      cpu_cluster0_clk_cpu_ace: 6.6667
+      cpu_cluster1_clk_cpu_apb: 10
+      cpu_cluster1_clk_cpu_bus: 1.6667
+      cpu_cluster1_clk_cpu_l2: 3.3333
+      cpu_cluster1_clk_cpu_ace: 6.6667
+      npu_clk_npu_apb: 10
+      npu_clk_npu_bus: 3.3333
+      peri_clk_peri_apb: 10
+      peri_clk_ahb_peri: 6.6667
+      peri_clk_spi0: 6.6667
+      peri_clk_gmac_tx: 6.6667
+      peri_clk_i2s0: 8.138
+    clock_sources:
+      cpu_cluster0_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster0
+      cpu_cluster1_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster1/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster1
+      npu_pll_npu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_npu_sub/u_npu_crg/pll_npu
+            crg_id: npu
+      osc_24m:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_24m
+      osc_32k:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_32k
+      peri_ext_gmac_rx_clk:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/ext_gmac_rx_clk
+            crg_id: peri
+      peri_pll_audio:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/pll_audio
+            crg_id: peri
+      pll_ddr:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_ddr
+            crg_id: top_crg
+      pll_sys:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_sys
+            crg_id: top_crg
+    output_clocks:
+      osc_24m_buf: [osc_24m]
+      clk_aon_ref: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_rtc: [osc_32k]
+      clk_pmu: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_wdt: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_sys_root: [pll_sys]
+      clk_sys_div2: [clk_sys_div2]
+      clk_sys_div4: [clk_sys_div4]
+      clk_apb_sys: [clk_apb_sys]
+      clk_axi_fab: [clk_axi_fab]
+      clk_ahb_fab: [clk_ahb_fab]
+      clk_apb_fab: [clk_apb_fab]
+      clk_dmac: [clk_sys_div2]
+      clk_sram_sys: [clk_sys_div2]
+      clk_ddr_phy: [pll_ddr]
+      clk_ddr_ctrl: [clk_ddr_ctrl]
+      clk_ddr_apb: [clk_apb_sys]
+      cpu_cluster0__clk_cpu_apb: [cpu_cluster0_clk_cpu_apb]
+      cpu_cluster0__clk_cpu_core0: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core1: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core2: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core3: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_l2: [cpu_cluster0_clk_cpu_l2]
+      cpu_cluster0__clk_cpu_ace: [cpu_cluster0_clk_cpu_ace]
+      cpu_cluster0__clk_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__clk_cpu_apb: [cpu_cluster1_clk_cpu_apb]
+      cpu_cluster1__clk_cpu_core0: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core1: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core2: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core3: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_l2: [cpu_cluster1_clk_cpu_l2]
+      cpu_cluster1__clk_cpu_ace: [cpu_cluster1_clk_cpu_ace]
+      cpu_cluster1__clk_cpu_dbg: [clk_sys_div4]
+      clk_npu_apb: [npu_clk_npu_apb]
+      clk_npu_core0: [npu_clk_npu_bus]
+      clk_npu_core1: [npu_clk_npu_bus]
+      clk_npu_sram: [npu_clk_npu_bus]
+      clk_npu_dma: [clk_sys_div2]
+      clk_npu_cfg: [npu_clk_npu_apb]
+      clk_peri_apb: [peri_clk_peri_apb]
+      clk_ahb_peri: [peri_clk_ahb_peri]
+      clk_uart0: [osc_24m]
+      clk_uart1: [osc_24m]
+      clk_spi0: [peri_clk_spi0]
+      clk_i2c0: [peri_clk_peri_apb]
+      clk_usb_ref: [osc_24m]
+      clk_gmac_tx: [peri_clk_gmac_tx]
+      clk_gmac_rx: [peri_ext_gmac_rx_clk]
+      clk_i2s0: [peri_clk_i2s0]
+    domains:
+      cpu_cluster0__dom_pll_cpu: [cpu_cluster0_pll_cpu]
+      cpu_cluster1__dom_pll_cpu: [cpu_cluster1_pll_cpu]
+      dom_osc24m: [osc_24m, clk_aon_ref_mux__osc_24m]
+      dom_pll_ddr: [pll_ddr, clk_ddr_ctrl]
+      dom_pll_sys:
+        - pll_sys
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_apb_sys
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+        - cpu_cluster1_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+        - npu_clk_npu_apb
+        - npu_clk_npu_bus
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_gmac_tx
+      dom_rtc: [osc_32k, clk_aon_ref_mux__osc_32k]
+      npu__dom_pll_npu: [npu_pll_npu]
+      peri__dom_gmac_rx: [peri_ext_gmac_rx_clk]
+      peri__dom_pll_audio: [peri_pll_audio, peri_clk_i2s0]
+      peri__dom_spi0: [peri_clk_spi0]
+    exclusive_pairs:
+      - name: grp_mux_top_crg_clk_aon_ref
+        relation: physically_exclusive
+        branches:
+          - [clk_aon_ref_mux__osc_24m]
+          - [clk_aon_ref_mux__osc_32k]
+    explicit_async_pairs: []
+    gated_off_outputs: []
+    output_periods_ns:
+      osc_24m_buf: 41.6667
+      clk_aon_ref: 41.6667
+      clk_rtc: 30517.6
+      clk_pmu: 41.6667
+      clk_wdt: 41.6667
+      clk_sys_root: 0.8333
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_apb_sys: 10
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_dmac: 1.6667
+      clk_sram_sys: 1.6667
+      clk_ddr_phy: 0.625
+      clk_ddr_ctrl: 1.25
+      clk_ddr_apb: 10
+      cpu_cluster0__clk_cpu_apb: 10
+      cpu_cluster0__clk_cpu_core0: 1.6667
+      cpu_cluster0__clk_cpu_core1: 1.6667
+      cpu_cluster0__clk_cpu_core2: 1.6667
+      cpu_cluster0__clk_cpu_core3: 1.6667
+      cpu_cluster0__clk_cpu_l2: 3.3333
+      cpu_cluster0__clk_cpu_ace: 6.6667
+      cpu_cluster0__clk_cpu_dbg: 3.3333
+      cpu_cluster1__clk_cpu_apb: 10
+      cpu_cluster1__clk_cpu_core0: 1.6667
+      cpu_cluster1__clk_cpu_core1: 1.6667
+      cpu_cluster1__clk_cpu_core2: 1.6667
+      cpu_cluster1__clk_cpu_core3: 1.6667
+      cpu_cluster1__clk_cpu_l2: 3.3333
+      cpu_cluster1__clk_cpu_ace: 6.6667
+      cpu_cluster1__clk_cpu_dbg: 3.3333
+      clk_npu_apb: 10
+      clk_npu_core0: 3.3333
+      clk_npu_core1: 3.3333
+      clk_npu_sram: 3.3333
+      clk_npu_dma: 1.6667
+      clk_npu_cfg: 10
+      clk_peri_apb: 10
+      clk_ahb_peri: 6.6667
+      clk_uart0: 41.6667
+      clk_uart1: 41.6667
+      clk_spi0: 6.6667
+      clk_i2c0: 10
+      clk_usb_ref: 41.6667
+      clk_gmac_tx: 6.6667
+      clk_gmac_rx: 8
+      clk_i2s0: 8.138
+    clken_ratios:
+      cpu_cluster0__aclken_cpu_dbg: 3
+      cpu_cluster1__aclken_cpu_dbg: 3
+      pclken_peri_apb: 2
+    clken_parent_clocks:
+      cpu_cluster0__aclken_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__aclken_cpu_dbg: [clk_sys_div4]
+      pclken_peri_apb: [clk_sys_div4]
+    inst_clocks:
+      top_crg:
+        - osc_32k
+        - osc_24m
+        - pll_sys
+        - pll_ddr
+        - clk_aon_ref_mux__osc_24m
+        - clk_aon_ref_mux__osc_32k
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_ddr_ctrl
+        - clk_apb_sys
+      cpu_cluster0:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      npu: [npu_pll_npu, npu_clk_npu_apb, npu_clk_npu_bus]
+      peri:
+        - peri_pll_audio
+        - peri_ext_gmac_rx_clk
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_spi0
+        - peri_clk_gmac_tx
+        - peri_clk_i2s0
+    hw_req_dst_clocks:
+      hw_clk_req_clk_axi_fab: [pll_sys]
+      hw_clk_req_clk_dmac: [clk_sys_div2]
+      hw_clk_req_clk_sram_sys: [clk_sys_div2]
+      cpu_cluster0__hw_clk_req_clk_cpu_ace: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster1__hw_clk_req_clk_cpu_ace: [cpu_cluster1_clk_cpu_bus]
+      hw_clk_req_clk_npu_dma: [clk_sys_div2]
+      hw_clk_req_pclken_peri_apb: [clk_sys_div4]
+    external_boundary_clocks: []
+    shared_root_clocks: []
+  - name: NOM
+    sub_modes:
+      top_crg:
+        mode: null
+        voltage_mv: null
+      cpu_cluster0:
+        mode: NOM
+        voltage_mv: 820
+      cpu_cluster1:
+        mode: NOM
+        voltage_mv: 820
+      npu:
+        mode: NOM
+        voltage_mv: 800
+      peri:
+        mode: null
+        voltage_mv: null
+    clock_periods_ns:
+      cpu_cluster0_pll_cpu: 0.625
+      cpu_cluster1_pll_cpu: 0.625
+      npu_pll_npu: 1.25
+      osc_24m: 41.6667
+      osc_32k: 30517.6
+      peri_ext_gmac_rx_clk: 8
+      peri_pll_audio: 4.069
+      pll_ddr: 0.625
+      pll_sys: 0.8333
+      clk_aon_ref_mux__osc_24m: 41.6667
+      clk_aon_ref_mux__osc_32k: 30517.6
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_ddr_ctrl: 1.25
+      clk_apb_sys: 10
+      cpu_cluster0_clk_cpu_apb: 10
+      cpu_cluster0_clk_cpu_bus: 0.625
+      cpu_cluster0_clk_cpu_l2: 1.25
+      cpu_cluster0_clk_cpu_ace: 2.5
+      cpu_cluster1_clk_cpu_apb: 10
+      cpu_cluster1_clk_cpu_bus: 0.625
+      cpu_cluster1_clk_cpu_l2: 1.25
+      cpu_cluster1_clk_cpu_ace: 2.5
+      npu_clk_npu_apb: 10
+      npu_clk_npu_bus: 1.25
+      peri_clk_peri_apb: 10
+      peri_clk_ahb_peri: 6.6667
+      peri_clk_spi0: 6.6667
+      peri_clk_gmac_tx: 6.6667
+      peri_clk_i2s0: 8.138
+    clock_sources:
+      cpu_cluster0_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster0
+      cpu_cluster1_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster1/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster1
+      npu_pll_npu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_npu_sub/u_npu_crg/pll_npu
+            crg_id: npu
+      osc_24m:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_24m
+      osc_32k:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_32k
+      peri_ext_gmac_rx_clk:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/ext_gmac_rx_clk
+            crg_id: peri
+      peri_pll_audio:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/pll_audio
+            crg_id: peri
+      pll_ddr:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_ddr
+            crg_id: top_crg
+      pll_sys:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_sys
+            crg_id: top_crg
+    output_clocks:
+      osc_24m_buf: [osc_24m]
+      clk_aon_ref: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_rtc: [osc_32k]
+      clk_pmu: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_wdt: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_sys_root: [pll_sys]
+      clk_sys_div2: [clk_sys_div2]
+      clk_sys_div4: [clk_sys_div4]
+      clk_apb_sys: [clk_apb_sys]
+      clk_axi_fab: [clk_axi_fab]
+      clk_ahb_fab: [clk_ahb_fab]
+      clk_apb_fab: [clk_apb_fab]
+      clk_dmac: [clk_sys_div2]
+      clk_sram_sys: [clk_sys_div2]
+      clk_ddr_phy: [pll_ddr]
+      clk_ddr_ctrl: [clk_ddr_ctrl]
+      clk_ddr_apb: [clk_apb_sys]
+      cpu_cluster0__clk_cpu_apb: [cpu_cluster0_clk_cpu_apb]
+      cpu_cluster0__clk_cpu_core0: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core1: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core2: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core3: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_l2: [cpu_cluster0_clk_cpu_l2]
+      cpu_cluster0__clk_cpu_ace: [cpu_cluster0_clk_cpu_ace]
+      cpu_cluster0__clk_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__clk_cpu_apb: [cpu_cluster1_clk_cpu_apb]
+      cpu_cluster1__clk_cpu_core0: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core1: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core2: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core3: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_l2: [cpu_cluster1_clk_cpu_l2]
+      cpu_cluster1__clk_cpu_ace: [cpu_cluster1_clk_cpu_ace]
+      cpu_cluster1__clk_cpu_dbg: [clk_sys_div4]
+      clk_npu_apb: [npu_clk_npu_apb]
+      clk_npu_core0: [npu_clk_npu_bus]
+      clk_npu_core1: [npu_clk_npu_bus]
+      clk_npu_sram: [npu_clk_npu_bus]
+      clk_npu_dma: [clk_sys_div2]
+      clk_npu_cfg: [npu_clk_npu_apb]
+      clk_peri_apb: [peri_clk_peri_apb]
+      clk_ahb_peri: [peri_clk_ahb_peri]
+      clk_uart0: [osc_24m]
+      clk_uart1: [osc_24m]
+      clk_spi0: [peri_clk_spi0]
+      clk_i2c0: [peri_clk_peri_apb]
+      clk_usb_ref: [osc_24m]
+      clk_gmac_tx: [peri_clk_gmac_tx]
+      clk_gmac_rx: [peri_ext_gmac_rx_clk]
+      clk_i2s0: [peri_clk_i2s0]
+    domains:
+      cpu_cluster0__dom_pll_cpu:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1__dom_pll_cpu:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      dom_osc24m: [osc_24m, clk_aon_ref_mux__osc_24m]
+      dom_pll_ddr: [pll_ddr, clk_ddr_ctrl]
+      dom_pll_sys:
+        - pll_sys
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_apb_sys
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_apb
+        - npu_clk_npu_apb
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_gmac_tx
+      dom_rtc: [osc_32k, clk_aon_ref_mux__osc_32k]
+      npu__dom_pll_npu: [npu_pll_npu, npu_clk_npu_bus]
+      peri__dom_gmac_rx: [peri_ext_gmac_rx_clk]
+      peri__dom_pll_audio: [peri_pll_audio, peri_clk_i2s0]
+      peri__dom_spi0: [peri_clk_spi0]
+    exclusive_pairs:
+      - name: grp_mux_top_crg_clk_aon_ref
+        relation: physically_exclusive
+        branches:
+          - [clk_aon_ref_mux__osc_24m]
+          - [clk_aon_ref_mux__osc_32k]
+    explicit_async_pairs: []
+    gated_off_outputs: []
+    output_periods_ns:
+      osc_24m_buf: 41.6667
+      clk_aon_ref: 41.6667
+      clk_rtc: 30517.6
+      clk_pmu: 41.6667
+      clk_wdt: 41.6667
+      clk_sys_root: 0.8333
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_apb_sys: 10
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_dmac: 1.6667
+      clk_sram_sys: 1.6667
+      clk_ddr_phy: 0.625
+      clk_ddr_ctrl: 1.25
+      clk_ddr_apb: 10
+      cpu_cluster0__clk_cpu_apb: 10
+      cpu_cluster0__clk_cpu_core0: 0.625
+      cpu_cluster0__clk_cpu_core1: 0.625
+      cpu_cluster0__clk_cpu_core2: 0.625
+      cpu_cluster0__clk_cpu_core3: 0.625
+      cpu_cluster0__clk_cpu_l2: 1.25
+      cpu_cluster0__clk_cpu_ace: 2.5
+      cpu_cluster0__clk_cpu_dbg: 3.3333
+      cpu_cluster1__clk_cpu_apb: 10
+      cpu_cluster1__clk_cpu_core0: 0.625
+      cpu_cluster1__clk_cpu_core1: 0.625
+      cpu_cluster1__clk_cpu_core2: 0.625
+      cpu_cluster1__clk_cpu_core3: 0.625
+      cpu_cluster1__clk_cpu_l2: 1.25
+      cpu_cluster1__clk_cpu_ace: 2.5
+      cpu_cluster1__clk_cpu_dbg: 3.3333
+      clk_npu_apb: 10
+      clk_npu_core0: 1.25
+      clk_npu_core1: 1.25
+      clk_npu_sram: 1.25
+      clk_npu_dma: 1.6667
+      clk_npu_cfg: 10
+      clk_peri_apb: 10
+      clk_ahb_peri: 6.6667
+      clk_uart0: 41.6667
+      clk_uart1: 41.6667
+      clk_spi0: 6.6667
+      clk_i2c0: 10
+      clk_usb_ref: 41.6667
+      clk_gmac_tx: 6.6667
+      clk_gmac_rx: 8
+      clk_i2s0: 8.138
+    clken_ratios:
+      cpu_cluster0__aclken_cpu_dbg: 3
+      cpu_cluster1__aclken_cpu_dbg: 3
+      pclken_peri_apb: 2
+    clken_parent_clocks:
+      cpu_cluster0__aclken_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__aclken_cpu_dbg: [clk_sys_div4]
+      pclken_peri_apb: [clk_sys_div4]
+    inst_clocks:
+      top_crg:
+        - osc_32k
+        - osc_24m
+        - pll_sys
+        - pll_ddr
+        - clk_aon_ref_mux__osc_24m
+        - clk_aon_ref_mux__osc_32k
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_ddr_ctrl
+        - clk_apb_sys
+      cpu_cluster0:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      npu: [npu_pll_npu, npu_clk_npu_apb, npu_clk_npu_bus]
+      peri:
+        - peri_pll_audio
+        - peri_ext_gmac_rx_clk
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_spi0
+        - peri_clk_gmac_tx
+        - peri_clk_i2s0
+    hw_req_dst_clocks:
+      hw_clk_req_clk_axi_fab: [pll_sys]
+      hw_clk_req_clk_dmac: [clk_sys_div2]
+      hw_clk_req_clk_sram_sys: [clk_sys_div2]
+      cpu_cluster0__hw_clk_req_clk_cpu_ace: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster1__hw_clk_req_clk_cpu_ace: [cpu_cluster1_clk_cpu_bus]
+      hw_clk_req_clk_npu_dma: [clk_sys_div2]
+      hw_clk_req_pclken_peri_apb: [clk_sys_div4]
+    external_boundary_clocks: []
+    shared_root_clocks: []
+  - name: TURBO
+    sub_modes:
+      top_crg:
+        mode: null
+        voltage_mv: null
+      cpu_cluster0:
+        mode: TURBO
+        voltage_mv: 920
+      cpu_cluster1:
+        mode: TURBO
+        voltage_mv: 920
+      npu:
+        mode: TURBO
+        voltage_mv: 900
+      peri:
+        mode: null
+        voltage_mv: null
+    clock_periods_ns:
+      cpu_cluster0_pll_cpu: 0.5
+      cpu_cluster1_pll_cpu: 0.5
+      npu_pll_npu: 1
+      osc_24m: 41.6667
+      osc_32k: 30517.6
+      peri_ext_gmac_rx_clk: 8
+      peri_pll_audio: 4.069
+      pll_ddr: 0.625
+      pll_sys: 0.8333
+      clk_aon_ref_mux__osc_24m: 41.6667
+      clk_aon_ref_mux__osc_32k: 30517.6
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_ddr_ctrl: 1.25
+      clk_apb_sys: 10
+      cpu_cluster0_clk_cpu_apb: 10
+      cpu_cluster0_clk_cpu_bus: 0.5
+      cpu_cluster0_clk_cpu_l2: 1
+      cpu_cluster0_clk_cpu_ace: 2
+      cpu_cluster1_clk_cpu_apb: 10
+      cpu_cluster1_clk_cpu_bus: 0.5
+      cpu_cluster1_clk_cpu_l2: 1
+      cpu_cluster1_clk_cpu_ace: 2
+      npu_clk_npu_apb: 10
+      npu_clk_npu_bus: 1
+      peri_clk_peri_apb: 10
+      peri_clk_ahb_peri: 6.6667
+      peri_clk_spi0: 6.6667
+      peri_clk_gmac_tx: 6.6667
+      peri_clk_i2s0: 8.138
+    clock_sources:
+      cpu_cluster0_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster0
+      cpu_cluster1_pll_cpu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_cpu_sub/u_cluster1/u_cpu_crg/pll_cpu
+            crg_id: cpu_cluster1
+      npu_pll_npu:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_npu_sub/u_npu_crg/pll_npu
+            crg_id: npu
+      osc_24m:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_24m
+      osc_32k:
+        scope: port
+        target_scope: port
+        targets:
+          - kind: port
+            path: osc_32k
+      peri_ext_gmac_rx_clk:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/ext_gmac_rx_clk
+            crg_id: peri
+      peri_pll_audio:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_peri_sub/u_peri_crg/pll_audio
+            crg_id: peri
+      pll_ddr:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_ddr
+            crg_id: top_crg
+      pll_sys:
+        scope: crg_pin
+        target_scope: crg_pin
+        targets:
+          - kind: pin
+            path: u_top_crg/pll_sys
+            crg_id: top_crg
+    output_clocks:
+      osc_24m_buf: [osc_24m]
+      clk_aon_ref: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_rtc: [osc_32k]
+      clk_pmu: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_wdt: [clk_aon_ref_mux__osc_24m, clk_aon_ref_mux__osc_32k]
+      clk_sys_root: [pll_sys]
+      clk_sys_div2: [clk_sys_div2]
+      clk_sys_div4: [clk_sys_div4]
+      clk_apb_sys: [clk_apb_sys]
+      clk_axi_fab: [clk_axi_fab]
+      clk_ahb_fab: [clk_ahb_fab]
+      clk_apb_fab: [clk_apb_fab]
+      clk_dmac: [clk_sys_div2]
+      clk_sram_sys: [clk_sys_div2]
+      clk_ddr_phy: [pll_ddr]
+      clk_ddr_ctrl: [clk_ddr_ctrl]
+      clk_ddr_apb: [clk_apb_sys]
+      cpu_cluster0__clk_cpu_apb: [cpu_cluster0_clk_cpu_apb]
+      cpu_cluster0__clk_cpu_core0: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core1: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core2: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_core3: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster0__clk_cpu_l2: [cpu_cluster0_clk_cpu_l2]
+      cpu_cluster0__clk_cpu_ace: [cpu_cluster0_clk_cpu_ace]
+      cpu_cluster0__clk_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__clk_cpu_apb: [cpu_cluster1_clk_cpu_apb]
+      cpu_cluster1__clk_cpu_core0: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core1: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core2: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_core3: [cpu_cluster1_clk_cpu_bus]
+      cpu_cluster1__clk_cpu_l2: [cpu_cluster1_clk_cpu_l2]
+      cpu_cluster1__clk_cpu_ace: [cpu_cluster1_clk_cpu_ace]
+      cpu_cluster1__clk_cpu_dbg: [clk_sys_div4]
+      clk_npu_apb: [npu_clk_npu_apb]
+      clk_npu_core0: [npu_clk_npu_bus]
+      clk_npu_core1: [npu_clk_npu_bus]
+      clk_npu_sram: [npu_clk_npu_bus]
+      clk_npu_dma: [clk_sys_div2]
+      clk_npu_cfg: [npu_clk_npu_apb]
+      clk_peri_apb: [peri_clk_peri_apb]
+      clk_ahb_peri: [peri_clk_ahb_peri]
+      clk_uart0: [osc_24m]
+      clk_uart1: [osc_24m]
+      clk_spi0: [peri_clk_spi0]
+      clk_i2c0: [peri_clk_peri_apb]
+      clk_usb_ref: [osc_24m]
+      clk_gmac_tx: [peri_clk_gmac_tx]
+      clk_gmac_rx: [peri_ext_gmac_rx_clk]
+      clk_i2s0: [peri_clk_i2s0]
+    domains:
+      cpu_cluster0__dom_pll_cpu:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1__dom_pll_cpu:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      dom_osc24m: [osc_24m, clk_aon_ref_mux__osc_24m]
+      dom_pll_ddr: [pll_ddr, clk_ddr_ctrl]
+      dom_pll_sys:
+        - pll_sys
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_apb_sys
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_apb
+        - npu_clk_npu_apb
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_gmac_tx
+      dom_rtc: [osc_32k, clk_aon_ref_mux__osc_32k]
+      npu__dom_pll_npu: [npu_pll_npu, npu_clk_npu_bus]
+      peri__dom_gmac_rx: [peri_ext_gmac_rx_clk]
+      peri__dom_pll_audio: [peri_pll_audio, peri_clk_i2s0]
+      peri__dom_spi0: [peri_clk_spi0]
+    exclusive_pairs:
+      - name: grp_mux_top_crg_clk_aon_ref
+        relation: physically_exclusive
+        branches:
+          - [clk_aon_ref_mux__osc_24m]
+          - [clk_aon_ref_mux__osc_32k]
+    explicit_async_pairs: []
+    gated_off_outputs: []
+    output_periods_ns:
+      osc_24m_buf: 41.6667
+      clk_aon_ref: 41.6667
+      clk_rtc: 30517.6
+      clk_pmu: 41.6667
+      clk_wdt: 41.6667
+      clk_sys_root: 0.8333
+      clk_sys_div2: 1.6667
+      clk_sys_div4: 3.3333
+      clk_apb_sys: 10
+      clk_axi_fab: 1.6667
+      clk_ahb_fab: 3.3333
+      clk_apb_fab: 6.6667
+      clk_dmac: 1.6667
+      clk_sram_sys: 1.6667
+      clk_ddr_phy: 0.625
+      clk_ddr_ctrl: 1.25
+      clk_ddr_apb: 10
+      cpu_cluster0__clk_cpu_apb: 10
+      cpu_cluster0__clk_cpu_core0: 0.5
+      cpu_cluster0__clk_cpu_core1: 0.5
+      cpu_cluster0__clk_cpu_core2: 0.5
+      cpu_cluster0__clk_cpu_core3: 0.5
+      cpu_cluster0__clk_cpu_l2: 1
+      cpu_cluster0__clk_cpu_ace: 2
+      cpu_cluster0__clk_cpu_dbg: 3.3333
+      cpu_cluster1__clk_cpu_apb: 10
+      cpu_cluster1__clk_cpu_core0: 0.5
+      cpu_cluster1__clk_cpu_core1: 0.5
+      cpu_cluster1__clk_cpu_core2: 0.5
+      cpu_cluster1__clk_cpu_core3: 0.5
+      cpu_cluster1__clk_cpu_l2: 1
+      cpu_cluster1__clk_cpu_ace: 2
+      cpu_cluster1__clk_cpu_dbg: 3.3333
+      clk_npu_apb: 10
+      clk_npu_core0: 1
+      clk_npu_core1: 1
+      clk_npu_sram: 1
+      clk_npu_dma: 1.6667
+      clk_npu_cfg: 10
+      clk_peri_apb: 10
+      clk_ahb_peri: 6.6667
+      clk_uart0: 41.6667
+      clk_uart1: 41.6667
+      clk_spi0: 6.6667
+      clk_i2c0: 10
+      clk_usb_ref: 41.6667
+      clk_gmac_tx: 6.6667
+      clk_gmac_rx: 8
+      clk_i2s0: 8.138
+    clken_ratios:
+      cpu_cluster0__aclken_cpu_dbg: 3
+      cpu_cluster1__aclken_cpu_dbg: 3
+      pclken_peri_apb: 2
+    clken_parent_clocks:
+      cpu_cluster0__aclken_cpu_dbg: [clk_sys_div4]
+      cpu_cluster1__aclken_cpu_dbg: [clk_sys_div4]
+      pclken_peri_apb: [clk_sys_div4]
+    inst_clocks:
+      top_crg:
+        - osc_32k
+        - osc_24m
+        - pll_sys
+        - pll_ddr
+        - clk_aon_ref_mux__osc_24m
+        - clk_aon_ref_mux__osc_32k
+        - clk_sys_div2
+        - clk_sys_div4
+        - clk_axi_fab
+        - clk_ahb_fab
+        - clk_apb_fab
+        - clk_ddr_ctrl
+        - clk_apb_sys
+      cpu_cluster0:
+        - cpu_cluster0_pll_cpu
+        - cpu_cluster0_clk_cpu_apb
+        - cpu_cluster0_clk_cpu_bus
+        - cpu_cluster0_clk_cpu_l2
+        - cpu_cluster0_clk_cpu_ace
+      cpu_cluster1:
+        - cpu_cluster1_pll_cpu
+        - cpu_cluster1_clk_cpu_apb
+        - cpu_cluster1_clk_cpu_bus
+        - cpu_cluster1_clk_cpu_l2
+        - cpu_cluster1_clk_cpu_ace
+      npu: [npu_pll_npu, npu_clk_npu_apb, npu_clk_npu_bus]
+      peri:
+        - peri_pll_audio
+        - peri_ext_gmac_rx_clk
+        - peri_clk_peri_apb
+        - peri_clk_ahb_peri
+        - peri_clk_spi0
+        - peri_clk_gmac_tx
+        - peri_clk_i2s0
+    hw_req_dst_clocks:
+      hw_clk_req_clk_axi_fab: [pll_sys]
+      hw_clk_req_clk_dmac: [clk_sys_div2]
+      hw_clk_req_clk_sram_sys: [clk_sys_div2]
+      cpu_cluster0__hw_clk_req_clk_cpu_ace: [cpu_cluster0_clk_cpu_bus]
+      cpu_cluster1__hw_clk_req_clk_cpu_ace: [cpu_cluster1_clk_cpu_bus]
+      hw_clk_req_clk_npu_dma: [clk_sys_div2]
+      hw_clk_req_pclken_peri_apb: [clk_sys_div4]
+    external_boundary_clocks: []
+    shared_root_clocks: []

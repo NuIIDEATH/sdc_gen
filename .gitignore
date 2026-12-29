@@ -1,0 +1,30 @@
+# Python / uv / virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated SDC outputs & simulation workdirs
+out/
+examples/v2_demo/out/
+examples/real_soc_sim/work/
+
+# Office / Excel temporary lock files
+~$*.xlsx
+~$*.xls
+.#*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

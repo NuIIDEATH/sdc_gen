@@ -1,0 +1,556 @@
+schema_version: '1.3'
+meta:
+  chip_name: soc_top
+  target: asic
+  pkg_style: wire_bond_single
+  tech_file: pad_tech_asic.yaml
+  spec_sha256: 00aca90e0bc050714c1f2e58eb0c8970e431ec76b956b24433f81aa49f15f3ad
+  generated_by: pinmux_gen v1.4.0
+provenance:
+  inputs:
+    workbook: 00aca90e0bc050714c1f2e58eb0c8970e431ec76b956b24433f81aa49f15f3ad
+    tech: 4a2ce9295591afaca8b785cf0eee99f3c6befa096332800d6f840388ecd55869
+    csr_tech: 4a2ce9295591afaca8b785cf0eee99f3c6befa096332800d6f840388ecd55869
+    reg_layout: 2f9f90725255de7ab336e7897eabaa7f1480cf58aaf463d6a7b6794a8614264a
+    pkg_variant: ''
+  generator_sha256: a2c1ef8e7270db15d656e6e8005ac3953a49fdbbb54e79eb4a4a75d679059332
+  artifacts:
+    pinmux_spec.snapshot.yaml: ceeed80f09095c74be9599dc33225a3fe524dd971ea65c1a265ae15c02fa5b20
+    sdc/pinmux_case_atb.sdc: fdcaaa5168ac954da22d60b82cfb494f12d8aaa6df405b01ae72da8328c89678
+    sdc/pinmux_case_func_base.sdc: 5feb3ac9266d71a9b7e5363adab5a51eb930cd04fbf6b626c48771b140f057ca
+    sdc/pinmux_case_func_qspi_boot.sdc: 791817810bafe6a817b5687fa781371f2c5da9cb90c29770665e85823b481288
+    sdc/pinmux_case_iddq.sdc: 24e0431621a202399b61d3630400bad39b7d4946cfd881fa7dee65c912551a40
+    sdc/pinmux_case_scan.sdc: faa8d5c6390eaa6be7f14846859bb396bc5eea3a322867a481a4034aacf164bb
+    sdc/pinmux_exceptions.sdc: 2dafab4bfb0e298ef8438f74308526741ccdb1f31eca35441674337a425cdf54
+domains:
+- name: AON
+  core_module: pinmux_core_aon
+  dft_bypass_module: dft_pad_bypass_aon
+  csr_groups:
+  - AON
+  pad_count: 4
+  in_mux_signals: []
+- name: MAIN
+  core_module: pinmux_core_main
+  dft_bypass_module: dft_pad_bypass_main
+  csr_groups:
+  - MAIN_NS
+  - MAIN_SEC
+  pad_count: 9
+  in_mux_signals:
+  - UART0_RX
+padring:
+  top_module: padring_asic
+  inst_name: u_padring
+  split_by_side: false
+  pg_in_rtl: false
+  dft_bypass_mode: rtl_mux
+  has_soft_ret_aon: true
+  has_aon_stage: true
+  aon_stage:
+    required: true
+    module: pinmux_ret_aon
+    sequence:
+    - hold
+    - settle
+    - save
+    - settle
+    - isolate
+    - power_off
+    power_domain: always_on
+    control_fields:
+    - o
+    - oe
+    - ie
+    - od_en
+    - virt_od_en
+    - ana_en
+    - pull
+    - ds
+    - smt
+    - sr
+    connections:
+      PAD_UART0_TX:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_uart0_tx_pad_hold_en
+        aon_hold_input: pad_uart0_tx_in_hold_en
+        aon_hold_output: pad_uart0_tx_out_hold_en
+        from_dft: pad_uart0_tx_pad_*
+        to_aon: pad_uart0_tx_in_*
+        from_aon: pad_uart0_tx_out_*
+        to_padring: pad_uart0_tx_pad_*
+      PAD_UART0_RX:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_uart0_rx_pad_hold_en
+        aon_hold_input: pad_uart0_rx_in_hold_en
+        aon_hold_output: pad_uart0_rx_out_hold_en
+        from_dft: pad_uart0_rx_pad_*
+        to_aon: pad_uart0_rx_in_*
+        from_aon: pad_uart0_rx_out_*
+        to_padring: pad_uart0_rx_pad_*
+      PAD_GPIO1_2:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_gpio1_2_pad_hold_en
+        aon_hold_input: pad_gpio1_2_in_hold_en
+        aon_hold_output: pad_gpio1_2_out_hold_en
+        from_dft: pad_gpio1_2_pad_*
+        to_aon: pad_gpio1_2_in_*
+        from_aon: pad_gpio1_2_out_*
+        to_padring: pad_gpio1_2_pad_*
+      PAD_QSPI_CLK:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_qspi_clk_pad_hold_en
+        aon_hold_input: pad_qspi_clk_in_hold_en
+        aon_hold_output: pad_qspi_clk_out_hold_en
+        from_dft: pad_qspi_clk_pad_*
+        to_aon: pad_qspi_clk_in_*
+        from_aon: pad_qspi_clk_out_*
+        to_padring: pad_qspi_clk_pad_*
+      PAD_GPIO0_0:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_gpio0_0_pad_hold_en
+        aon_hold_input: pad_gpio0_0_in_hold_en
+        aon_hold_output: pad_gpio0_0_out_hold_en
+        from_dft: pad_gpio0_0_pad_*
+        to_aon: pad_gpio0_0_in_*
+        from_aon: pad_gpio0_0_out_*
+        to_padring: pad_gpio0_0_pad_*
+      PAD_I2C0_SDA:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_i2c0_sda_soft_hold_en
+        aon_hold_input: pad_i2c0_sda_soft_hold_en
+        aon_hold_output: null
+        from_dft: pad_i2c0_sda_pad_*
+        to_aon: pad_i2c0_sda_in_*
+        from_aon: pad_i2c0_sda_out_*
+        to_padring: pad_i2c0_sda_pad_*
+      PAD_I2C0_SCL:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_i2c0_scl_soft_hold_en
+        aon_hold_input: pad_i2c0_scl_soft_hold_en
+        aon_hold_output: null
+        from_dft: pad_i2c0_scl_pad_*
+        to_aon: pad_i2c0_scl_in_*
+        from_aon: pad_i2c0_scl_out_*
+        to_padring: pad_i2c0_scl_pad_*
+      PAD_I2C1_SDA:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_i2c1_sda_soft_hold_en
+        aon_hold_input: pad_i2c1_sda_soft_hold_en
+        aon_hold_output: null
+        from_dft: pad_i2c1_sda_pad_*
+        to_aon: pad_i2c1_sda_in_*
+        from_aon: pad_i2c1_sda_out_*
+        to_padring: pad_i2c1_sda_pad_*
+      PAD_NC_SPARE:
+        save: pmu_save_main
+        isolate: pd_main_iso_en
+        emulate_rte: false
+        hold_input: pad_nc_spare_pad_hold_en
+        aon_hold_input: pad_nc_spare_in_hold_en
+        aon_hold_output: pad_nc_spare_out_hold_en
+        from_dft: pad_nc_spare_pad_*
+        to_aon: pad_nc_spare_in_*
+        from_aon: pad_nc_spare_out_*
+        to_padring: pad_nc_spare_pad_*
+      PAD_WKUP_IRQ:
+        save: null
+        isolate: null
+        emulate_rte: false
+        hold_input: pad_wkup_irq_soft_hold_en
+        aon_hold_input: pad_wkup_irq_soft_hold_en
+        aon_hold_output: null
+        from_dft: pad_wkup_irq_pad_*
+        to_aon: pad_wkup_irq_in_*
+        from_aon: pad_wkup_irq_out_*
+        to_padring: pad_wkup_irq_pad_*
+  soft_ret_pads:
+  - PAD_I2C0_SDA
+  - PAD_I2C0_SCL
+  - PAD_I2C1_SDA
+  - PAD_WKUP_IRQ
+  bank_poc_nets:
+    BANK0_1V8:
+      driver_cell: PAD_POC_B0
+      net_name: bank0_1v8_poc_h
+      sink_count: 9
+    BANK1_1V8:
+      driver_cell: PAD_POC_B1
+      net_name: bank1_1v8_poc_h
+      sink_count: 3
+    BANK_ANA:
+      driver_cell: PAD_POC_BA
+      net_name: bank_ana_poc_h
+      sink_count: 1
+  bank_poc_nets_all:
+    BANK0_1V8:
+    - driver_cell: PAD_POC_B0
+      net_name: bank0_1v8_poc_h
+      sink_count: 9
+    BANK1_1V8:
+    - driver_cell: PAD_POC_B1
+      net_name: bank1_1v8_poc_h
+      sink_count: 3
+    BANK_ANA:
+    - driver_cell: PAD_POC_BA
+      net_name: bank_ana_poc_h
+      sink_count: 1
+clock_pins:
+- signal: EXT_CLK_OUT
+  dir: O
+  dft_mode: null
+  dft_modes: []
+  pads:
+  - pad_name: PAD_QSPI_CLK
+    has_mux: true
+    func_idx: 1
+    owner_module: pinmux_core_main
+    ckmux_inst: u_ckmux_pad_qspi_clk
+    ckmux_insts:
+    - u_ckmux_pad_qspi_clk_s0_0
+    - u_ckmux_pad_qspi_clk
+- signal: QSPI0_CLK
+  dir: O
+  dft_mode: null
+  dft_modes: []
+  pads:
+  - pad_name: PAD_QSPI_CLK
+    has_mux: true
+    func_idx: 0
+    owner_module: pinmux_core_main
+    ckmux_inst: u_ckmux_pad_qspi_clk
+    ckmux_insts:
+    - u_ckmux_pad_qspi_clk_s0_0
+    - u_ckmux_pad_qspi_clk
+- signal: dft_scan_clk
+  dir: I
+  dft_mode: SCAN
+  dft_modes:
+  - SCAN
+  pads:
+  - pad_name: PAD_GPIO0_0
+    passthrough_to_crg: true
+signal_to_pads:
+  EXT_CLK_OUT:
+    owner_ip: crg
+    dir: O
+    ip_ports:
+    - pin_ext_clk_out_o
+    is_clock: true
+    is_od: false
+    mappings:
+    - pad_name: PAD_QSPI_CLK
+      domain: MAIN
+      csr_group: MAIN_SEC
+      func_idx: 1
+      io_bank: BANK0_1V8
+  GPIO0[0]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_0_o
+    - pin_gpio0_0_i
+    - pin_gpio0_0_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_UART0_TX
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  GPIO0[1]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_1_o
+    - pin_gpio0_1_i
+    - pin_gpio0_1_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_UART0_RX
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  GPIO0[2]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_2_o
+    - pin_gpio0_2_i
+    - pin_gpio0_2_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_GPIO1_2
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  GPIO0[3]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_3_o
+    - pin_gpio0_3_i
+    - pin_gpio0_3_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_GPIO0_0
+      domain: MAIN
+      csr_group: MAIN_SEC
+      func_idx: 0
+      io_bank: BANK0_1V8
+  GPIO0[4]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_4_o
+    - pin_gpio0_4_i
+    - pin_gpio0_4_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_NC_SPARE
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  GPIO0[5]:
+    owner_ip: gpio0
+    dir: IO
+    ip_ports:
+    - pin_gpio0_5_o
+    - pin_gpio0_5_i
+    - pin_gpio0_5_oe
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_ADC_IN0
+      domain: AON
+      csr_group: AON
+      func_idx: 0
+      io_bank: BANK_ANA
+  I2C0_SCL:
+    owner_ip: i2c0
+    dir: IO
+    ip_ports:
+    - pin_i2c0_scl_o
+    - pin_i2c0_scl_i
+    - pin_i2c0_scl_oe
+    is_clock: false
+    is_od: true
+    idle_val: 1
+    mappings:
+    - pad_name: PAD_I2C0_SCL
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  I2C0_SDA:
+    owner_ip: i2c0
+    dir: IO
+    ip_ports:
+    - pin_i2c0_sda_o
+    - pin_i2c0_sda_i
+    - pin_i2c0_sda_oe
+    is_clock: false
+    is_od: true
+    idle_val: 1
+    mappings:
+    - pad_name: PAD_I2C0_SDA
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  I2C1_SDA:
+    owner_ip: i2c1
+    dir: IO
+    ip_ports:
+    - pin_i2c1_sda_o
+    - pin_i2c1_sda_i
+    - pin_i2c1_sda_oe
+    is_clock: false
+    is_od: true
+    idle_val: 1
+    mappings:
+    - pad_name: PAD_I2C1_SDA
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 0
+      io_bank: BANK0_1V8
+  QSPI0_CLK:
+    owner_ip: qspi0
+    dir: O
+    ip_ports:
+    - pin_qspi0_clk_o
+    is_clock: true
+    is_od: false
+    mappings:
+    - pad_name: PAD_QSPI_CLK
+      domain: MAIN
+      csr_group: MAIN_SEC
+      func_idx: 0
+      io_bank: BANK0_1V8
+  TEST_MODE_IN:
+    owner_ip: dft
+    dir: I
+    ip_ports:
+    - pin_test_mode_in_i
+    is_clock: false
+    is_od: false
+    idle_val: 0
+    mappings:
+    - pad_name: PAD_MODE_EN
+      domain: AON
+      csr_group: AON
+      func_idx: 0
+      io_bank: BANK1_1V8
+  UART0_RX:
+    owner_ip: uart0
+    dir: I
+    ip_ports:
+    - pin_uart0_rx_i
+    is_clock: false
+    is_od: false
+    idle_val: 1
+    in_mux_reg: IN_MUX_UART0_RX
+    mappings:
+    - pad_name: PAD_UART0_RX
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 1
+      io_bank: BANK0_1V8
+    - pad_name: PAD_GPIO1_2
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 1
+      io_bank: BANK0_1V8
+  UART0_TX:
+    owner_ip: uart0
+    dir: O
+    ip_ports:
+    - pin_uart0_tx_o
+    is_clock: false
+    is_od: false
+    mappings:
+    - pad_name: PAD_UART0_TX
+      domain: MAIN
+      csr_group: MAIN_NS
+      func_idx: 1
+      io_bank: BANK0_1V8
+  WKUP_IRQ_N:
+    owner_ip: aon_pmu
+    dir: I
+    ip_ports:
+    - pin_wkup_irq_n_i
+    is_clock: false
+    is_od: false
+    idle_val: 1
+    mappings:
+    - pad_name: PAD_WKUP_IRQ
+      domain: AON
+      csr_group: AON
+      func_idx: 0
+      io_bank: BANK1_1V8
+  WKUP_UART_RX:
+    owner_ip: aon_uart
+    dir: I
+    ip_ports:
+    - pin_wkup_uart_rx_i
+    is_clock: false
+    is_od: false
+    idle_val: 1
+    mappings:
+    - pad_name: PAD_WKUP_RX
+      domain: AON
+      csr_group: AON
+      func_idx: 0
+      io_bank: BANK1_1V8
+analog_connections:
+- pad_name: PAD_ADC_IN0
+  pad_kind: ANA_MIXED
+  analog_sig: adc0_ch0
+  io_bank: BANK_ANA
+  ana_en_domain: AON
+  rst_ana_en: 0
+- pad_name: PAD_VREF_1V2
+  pad_kind: ANA_CELL
+  analog_sig: vref_1v2
+  io_bank: BANK_ANA
+- pad_name: PAD_USB0_DP
+  pad_kind: ANA_DIRECT
+  analog_sig: usb0_dp
+  io_bank: BANK_ANA
+  diff_pair: USB0_D
+- pad_name: PAD_USB0_DM
+  pad_kind: ANA_DIRECT
+  analog_sig: usb0_dm
+  io_bank: BANK_ANA
+  diff_pair: USB0_D
+scenario_selections:
+  func_qspi_boot:
+    pads:
+      PAD_QSPI_CLK:
+        signal: QSPI0_CLK
+        func_idx: 0
+        dir: O
+        is_clock: true
+        owner_ip: qspi0
+      PAD_UART0_RX:
+        signal: UART0_RX
+        func_idx: 1
+        dir: I
+        is_clock: false
+        owner_ip: uart0
+    in_muxes:
+      UART0_RX: PAD_UART0_RX
+artifacts:
+  sdc:
+    hier_prefix_var: PINMUX_HIER_PREFIX
+    padring_inst_var: PINMUX_PADRING_INST
+    subst_vars:
+      hier_prefix: _pmx_hp
+      padring_inst: _pmx_padring
+    strip_markers:
+      preamble_begin: '# @pinmux_preamble_begin'
+      preamble_end: '# @pinmux_preamble_end'
+      epilogue_begin: '# @pinmux_epilogue_begin'
+      epilogue_end: '# @pinmux_epilogue_end'
+    dialects:
+    - synopsys
+    - cadence
+    - vivado
+    func_base: sdc/pinmux_case_func_base.sdc
+    exceptions: sdc/pinmux_exceptions.sdc
+    dft_modes:
+      IDDQ: sdc/pinmux_case_iddq.sdc
+      SCAN: sdc/pinmux_case_scan.sdc
+      ATB: sdc/pinmux_case_atb.sdc
+    scenarios:
+      func_qspi_boot: sdc/pinmux_case_func_qspi_boot.sdc

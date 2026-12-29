@@ -1,0 +1,10 @@
+cuts:
+  all_rtl:
+    default: rtl
+  all_etm:
+    default: etm
+  tapeout_mix:
+    default: rtl
+    u_npu_sub: etm
+    u_cpu_sub: rtl
+    u_cpu_sub/u_cluster0/u_core0: etm

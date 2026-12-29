@@ -1,0 +1,10 @@
+{
+  "manifest/pinmux_manifest.yaml": "e433bc57d440899cd6739296e65f55211e1a0bad2e9eb013f93e73fbe0f1ab43",
+  "pinmux_spec.snapshot.yaml": "ceeed80f09095c74be9599dc33225a3fe524dd971ea65c1a265ae15c02fa5b20",
+  "sdc/pinmux_case_atb.sdc": "fdcaaa5168ac954da22d60b82cfb494f12d8aaa6df405b01ae72da8328c89678",
+  "sdc/pinmux_case_func_base.sdc": "5feb3ac9266d71a9b7e5363adab5a51eb930cd04fbf6b626c48771b140f057ca",
+  "sdc/pinmux_case_func_qspi_boot.sdc": "791817810bafe6a817b5687fa781371f2c5da9cb90c29770665e85823b481288",
+  "sdc/pinmux_case_iddq.sdc": "24e0431621a202399b61d3630400bad39b7d4946cfd881fa7dee65c912551a40",
+  "sdc/pinmux_case_scan.sdc": "faa8d5c6390eaa6be7f14846859bb396bc5eea3a322867a481a4034aacf164bb",
+  "sdc/pinmux_exceptions.sdc": "2dafab4bfb0e298ef8438f74308526741ccdb1f31eca35441674337a425cdf54"
+}

@@ -1,0 +1,841 @@
+schema_version: '1.2'
+module: soc_full
+hier_scope: stitched_container
+cdc_constraint_mode: layered
+cdc_default_max_delay: 20.0
+cdc_sync_margin: 0.8
+artifacts:
+  sdc:
+    hier_prefix_var: CRG_HIER_PREFIX
+    blk_hier_prefix_var: CRG_BLK_HIER_PREFIX
+    subst_vars:
+      hier_prefix: _crg_hp
+      blk_hier_prefix: _crg_blk_hp
+    dialects:
+      synopsys:
+        modes:
+          default:
+            core: synopsys/modes/soc_full_default_core.sdc
+            standalone: synopsys/modes/unused.sdc
+          LP:
+            core: synopsys/modes/soc_full_mode_lp_core.sdc
+            standalone: synopsys/modes/unused.sdc
+          MID:
+            core: synopsys/modes/soc_full_mode_mid_core.sdc
+            standalone: synopsys/modes/unused.sdc
+          NOM:
+            core: synopsys/modes/soc_full_mode_nom_core.sdc
+            standalone: synopsys/modes/unused.sdc
+          TURBO:
+            core: synopsys/modes/soc_full_mode_turbo_core.sdc
+            standalone: synopsys/modes/unused.sdc
+        dft_modes:
+          stuckat_shift: synopsys/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: synopsys/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: synopsys/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: synopsys/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: synopsys/dft_modes/soc_full_dft_mbist.sdc
+      cadence:
+        modes:
+          default:
+            core: cadence/modes/soc_full_default_core.sdc
+            standalone: cadence/modes/unused.sdc
+          LP:
+            core: cadence/modes/soc_full_mode_lp_core.sdc
+            standalone: cadence/modes/unused.sdc
+          MID:
+            core: cadence/modes/soc_full_mode_mid_core.sdc
+            standalone: cadence/modes/unused.sdc
+          NOM:
+            core: cadence/modes/soc_full_mode_nom_core.sdc
+            standalone: cadence/modes/unused.sdc
+          TURBO:
+            core: cadence/modes/soc_full_mode_turbo_core.sdc
+            standalone: cadence/modes/unused.sdc
+        dft_modes:
+          stuckat_shift: cadence/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: cadence/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: cadence/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: cadence/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: cadence/dft_modes/soc_full_dft_mbist.sdc
+      vivado:
+        modes:
+          default:
+            core: vivado/modes/soc_full_default_core.sdc
+            standalone: vivado/modes/unused.sdc
+          LP:
+            core: vivado/modes/soc_full_mode_lp_core.sdc
+            standalone: vivado/modes/unused.sdc
+          MID:
+            core: vivado/modes/soc_full_mode_mid_core.sdc
+            standalone: vivado/modes/unused.sdc
+          NOM:
+            core: vivado/modes/soc_full_mode_nom_core.sdc
+            standalone: vivado/modes/unused.sdc
+          TURBO:
+            core: vivado/modes/soc_full_mode_turbo_core.sdc
+            standalone: vivado/modes/unused.sdc
+        dft_modes:
+          stuckat_shift: vivado/dft_modes/soc_full_dft_stuckat_shift.sdc
+          stuckat_capture: vivado/dft_modes/soc_full_dft_stuckat_capture.sdc
+          atspeed_shift: vivado/dft_modes/soc_full_dft_atspeed_shift.sdc
+          atspeed_capture: vivado/dft_modes/soc_full_dft_atspeed_capture.sdc
+          mbist: vivado/dft_modes/soc_full_dft_mbist.sdc
+crg_instances:
+  top:
+    rel_hier: u_top_crg
+    module_name: top_crg
+    crg_role: top
+    subsys_name: soc
+    all_clocks:
+    - pll_sys
+    - clk_axi_fab
+    drives_clocks:
+    - dst_crg: peri
+      src_signal: pll_sys
+      dst_signal: sys_in
+      is_shared_root: false
+  aon:
+    rel_hier: u_aon_crg
+    module_name: aon_crg
+    crg_role: aon
+    subsys_name: aon
+    all_clocks:
+    - osc_32k
+    drives_clocks: []
+  peri:
+    rel_hier: u_peri_crg
+    module_name: peri_crg
+    crg_role: sub
+    subsys_name: peri
+    all_clocks:
+    - peri_clk_spi0
+    drives_clocks: []
+  cpu:
+    rel_hier: u_cpu_sub/u_cluster0/u_cpu_crg
+    module_name: cpu_crg
+    crg_role: sub
+    subsys_name: cpu
+    all_clocks:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    drives_clocks: []
+  npu:
+    rel_hier: u_npu_sub/u_npu_crg
+    module_name: npu_crg
+    crg_role: sub
+    subsys_name: npu
+    all_clocks:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+    drives_clocks: []
+clock_inputs:
+- port: osc_24m
+  duty_cycle: 50.0
+clock_outputs: []
+clken_outputs:
+- port: cpu_cluster0__aclken_cpu_dbg
+  crg_id: cpu
+  derived_from: cpu_clk_dbg
+  default_ratio: 4
+  clken_pin: u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_aclken_cpu_dbg/clken_out
+hw_req_inputs:
+- port: hw_req_npu_to_top
+  crg_id: top
+  dst_clk: clk_axi_fab
+  dst_domains:
+  - dom_pll_sys
+  resolved_in_crg: true
+  src_clk: npu_clk_npu_bus
+  src_crg_id: npu
+  sync_stages: 2
+  is_vector: false
+  data_pin_suffixes:
+  - /d_async
+  sync_inst_variants:
+  - u_top_crg/u_clk_tree/u_sync_npu_req
+- port: hw_req_ext_phy_vec
+  crg_id: top
+  dst_clk: clk_axi_fab
+  dst_domains:
+  - dom_pll_sys
+  resolved_in_crg: false
+  src_clk: ddr_dfi_clk
+  src_crg_id: ''
+  sync_stages: 2
+  is_vector: true
+  bit_index: 3
+  data_pin_suffixes:
+  - /d_async[3]
+  sync_inst_variants:
+  - u_top_crg/u_clk_tree/u_sync_div_grp
+- port: hw_req_same_block
+  crg_id: top
+  dst_clk: clk_axi_fab
+  dst_domains:
+  - dom_pll_sys
+  resolved_in_crg: true
+  src_clk: pll_sys
+  src_crg_id: top
+  sync_stages: 2
+  is_vector: false
+  data_pin_suffixes:
+  - /d_async
+  sync_inst_variants:
+  - u_top_crg/u_clk_tree/u_sync_same
+reset_inputs:
+- port: por_rst_n
+  src_type: POR
+  active_low: true
+  owner_when_integrated: parent
+- port: npu_local_rst_n
+  src_type: LOCAL
+  active_low: true
+  owner_when_integrated: crg
+default_view:
+  clock_periods_ns:
+    osc_24m: 41.6667
+    osc_32k: 30517.5781
+    clk_ext_ref: 25.0
+    pll_sys: 2.5
+    clk_axi_fab: 5.0
+    peri_clk_spi0: 10.0
+    cpu_pll_cpu: 1.6667
+    cpu_clk_dbg: 3.3334
+    clk_cpu_aux: 10.0
+    npu_pll_npu: 2.5
+    npu_clk_npu_bus: 5.0
+  clock_sources:
+    osc_24m:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/osc_24m
+        crg_id: top
+    osc_32k:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_aon_crg/osc_32k
+        crg_id: aon
+    pll_sys:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/pll_sys
+        crg_id: top
+    cpu_pll_cpu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+        crg_id: cpu
+    npu_pll_npu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/pll_npu
+        crg_id: npu
+  output_clocks:
+    clk_axi_fab: clk_axi_fab
+    peri_clk_spi0: peri_clk_spi0
+  domains:
+    dom_osc24m:
+    - osc_24m
+    dom_osc32k:
+    - osc_32k
+    dom_ext_ref:
+    - clk_ext_ref
+    dom_pll_sys:
+    - pll_sys
+    - clk_axi_fab
+    - peri_clk_spi0
+    dom_cpu_pll:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    dom_cpu_aux:
+    - clk_cpu_aux
+    npu__dom_pll_npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  exclusive_pairs:
+  - name: excl_sys_vs_aux
+    relation: logically_exclusive
+    branches:
+    - - clk_axi_fab
+    - - clk_cpu_aux
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    clk_axi_fab: 5.0
+    peri_clk_spi0: 10.0
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 4
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg:
+    - cpu_clk_dbg
+  inst_clocks:
+    top:
+    - pll_sys
+    - clk_axi_fab
+    aon:
+    - osc_32k
+    peri:
+    - peri_clk_spi0
+    cpu:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  hw_req_dst_clocks:
+    hw_req_npu_to_top:
+    - clk_axi_fab
+    hw_req_ext_phy_vec:
+    - clk_axi_fab
+    hw_req_same_block:
+    - clk_axi_fab
+  external_boundary_clocks:
+  - clk_ext_ref
+  shared_root_clocks:
+  - clock: osc_24m
+    owner_crg: top
+    period_ns: 41.6667
+    duty_cycle: 50.0
+    target_kind: crg_pins
+    pins:
+    - crg_id: top
+      rel_pin: u_top_crg/osc_24m
+    - crg_id: aon
+      rel_pin: u_aon_crg/osc_24m
+    - crg_id: npu
+      rel_pin: u_npu_sub/u_npu_crg/osc_24m
+  sub_modes:
+    top:
+      mode: default
+      voltage_mv: 850
+    cpu:
+      mode: default
+      voltage_mv: 850
+    npu:
+      mode: default
+      voltage_mv: 850
+modes:
+- clock_periods_ns:
+    osc_24m: 41.6667
+    osc_32k: 30517.5781
+    clk_ext_ref: 25.0
+    pll_sys: 5.0
+    clk_axi_fab: 10.0
+    peri_clk_spi0: 20.0
+    cpu_pll_cpu: 4.0
+    cpu_clk_dbg: 8.0
+    clk_cpu_aux: 10.0
+    npu_pll_npu: 6.0
+    npu_clk_npu_bus: 12.0
+  clock_sources:
+    osc_24m:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/osc_24m
+        crg_id: top
+    osc_32k:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_aon_crg/osc_32k
+        crg_id: aon
+    pll_sys:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/pll_sys
+        crg_id: top
+    cpu_pll_cpu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+        crg_id: cpu
+    npu_pll_npu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/pll_npu
+        crg_id: npu
+  output_clocks:
+    clk_axi_fab: clk_axi_fab
+    peri_clk_spi0: peri_clk_spi0
+  domains:
+    dom_osc24m:
+    - osc_24m
+    dom_osc32k:
+    - osc_32k
+    dom_ext_ref:
+    - clk_ext_ref
+    dom_pll_sys:
+    - pll_sys
+    - clk_axi_fab
+    - peri_clk_spi0
+    dom_cpu_pll:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    dom_cpu_aux:
+    - clk_cpu_aux
+    npu__dom_pll_npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  exclusive_pairs:
+  - name: excl_sys_vs_aux
+    relation: logically_exclusive
+    branches:
+    - - clk_axi_fab
+    - - clk_cpu_aux
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    clk_axi_fab: 10.0
+    peri_clk_spi0: 20.0
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 2
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg:
+    - cpu_clk_dbg
+  inst_clocks:
+    top:
+    - pll_sys
+    - clk_axi_fab
+    aon:
+    - osc_32k
+    peri:
+    - peri_clk_spi0
+    cpu:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  hw_req_dst_clocks:
+    hw_req_npu_to_top:
+    - clk_axi_fab
+    hw_req_ext_phy_vec:
+    - clk_axi_fab
+    hw_req_same_block:
+    - clk_axi_fab
+  external_boundary_clocks:
+  - clk_ext_ref
+  shared_root_clocks:
+  - clock: osc_24m
+    owner_crg: top
+    period_ns: 41.6667
+    duty_cycle: 50.0
+    target_kind: crg_pins
+    pins:
+    - crg_id: top
+      rel_pin: u_top_crg/osc_24m
+    - crg_id: aon
+      rel_pin: u_aon_crg/osc_24m
+    - crg_id: npu
+      rel_pin: u_npu_sub/u_npu_crg/osc_24m
+  sub_modes:
+    top:
+      mode: LP
+      voltage_mv: 750
+    cpu:
+      mode: LP
+      voltage_mv: 700
+    npu:
+      mode: LP
+      voltage_mv: 680
+  name: LP
+- clock_periods_ns:
+    osc_24m: 41.6667
+    osc_32k: 30517.5781
+    clk_ext_ref: 25.0
+    pll_sys: 3.3333
+    clk_axi_fab: 6.6666
+    peri_clk_spi0: 13.3332
+    cpu_pll_cpu: 2.5
+    cpu_clk_dbg: 5.0
+    clk_cpu_aux: 10.0
+    npu_pll_npu: 4.0
+    npu_clk_npu_bus: 8.0
+  clock_sources:
+    osc_24m:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/osc_24m
+        crg_id: top
+    osc_32k:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_aon_crg/osc_32k
+        crg_id: aon
+    pll_sys:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/pll_sys
+        crg_id: top
+    cpu_pll_cpu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+        crg_id: cpu
+    npu_pll_npu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/pll_npu
+        crg_id: npu
+  output_clocks:
+    clk_axi_fab: clk_axi_fab
+    peri_clk_spi0: peri_clk_spi0
+  domains:
+    dom_osc24m:
+    - osc_24m
+    dom_osc32k:
+    - osc_32k
+    dom_ext_ref:
+    - clk_ext_ref
+    dom_pll_sys:
+    - pll_sys
+    - clk_axi_fab
+    - peri_clk_spi0
+    dom_cpu_pll:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    dom_cpu_aux:
+    - clk_cpu_aux
+    npu__dom_pll_npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  exclusive_pairs:
+  - name: excl_sys_vs_aux
+    relation: logically_exclusive
+    branches:
+    - - clk_axi_fab
+    - - clk_cpu_aux
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    clk_axi_fab: 6.6666
+    peri_clk_spi0: 13.3332
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 2
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg:
+    - cpu_clk_dbg
+  inst_clocks:
+    top:
+    - pll_sys
+    - clk_axi_fab
+    aon:
+    - osc_32k
+    peri:
+    - peri_clk_spi0
+    cpu:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  hw_req_dst_clocks:
+    hw_req_npu_to_top:
+    - clk_axi_fab
+    hw_req_ext_phy_vec:
+    - clk_axi_fab
+    hw_req_same_block:
+    - clk_axi_fab
+  external_boundary_clocks:
+  - clk_ext_ref
+  shared_root_clocks:
+  - clock: osc_24m
+    owner_crg: top
+    period_ns: 41.6667
+    duty_cycle: 50.0
+    target_kind: crg_pins
+    pins:
+    - crg_id: top
+      rel_pin: u_top_crg/osc_24m
+    - crg_id: aon
+      rel_pin: u_aon_crg/osc_24m
+    - crg_id: npu
+      rel_pin: u_npu_sub/u_npu_crg/osc_24m
+  sub_modes:
+    top:
+      mode: MID
+      voltage_mv: 800
+    cpu:
+      mode: MID
+      voltage_mv: 800
+    npu:
+      mode: MID
+      voltage_mv: 750
+  name: MID
+- clock_periods_ns:
+    osc_24m: 41.6667
+    osc_32k: 30517.5781
+    clk_ext_ref: 25.0
+    pll_sys: 2.5
+    clk_axi_fab: 5.0
+    peri_clk_spi0: 10.0
+    cpu_pll_cpu: 1.6667
+    cpu_clk_dbg: 3.3334
+    clk_cpu_aux: 10.0
+    npu_pll_npu: 2.5
+    npu_clk_npu_bus: 5.0
+  clock_sources:
+    osc_24m:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/osc_24m
+        crg_id: top
+    osc_32k:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_aon_crg/osc_32k
+        crg_id: aon
+    pll_sys:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/pll_sys
+        crg_id: top
+    cpu_pll_cpu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+        crg_id: cpu
+    npu_pll_npu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/pll_npu
+        crg_id: npu
+  output_clocks:
+    clk_axi_fab: clk_axi_fab
+    peri_clk_spi0: peri_clk_spi0
+  domains:
+    dom_osc24m:
+    - osc_24m
+    dom_osc32k:
+    - osc_32k
+    dom_ext_ref:
+    - clk_ext_ref
+    dom_pll_sys:
+    - pll_sys
+    - clk_axi_fab
+    - peri_clk_spi0
+    dom_cpu_pll:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    dom_cpu_aux:
+    - clk_cpu_aux
+    npu__dom_pll_npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  exclusive_pairs:
+  - name: excl_sys_vs_aux
+    relation: logically_exclusive
+    branches:
+    - - clk_axi_fab
+    - - clk_cpu_aux
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    clk_axi_fab: 5.0
+    peri_clk_spi0: 10.0
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 4
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg:
+    - cpu_clk_dbg
+  inst_clocks:
+    top:
+    - pll_sys
+    - clk_axi_fab
+    aon:
+    - osc_32k
+    peri:
+    - peri_clk_spi0
+    cpu:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  hw_req_dst_clocks:
+    hw_req_npu_to_top:
+    - clk_axi_fab
+    hw_req_ext_phy_vec:
+    - clk_axi_fab
+    hw_req_same_block:
+    - clk_axi_fab
+  external_boundary_clocks:
+  - clk_ext_ref
+  shared_root_clocks:
+  - clock: osc_24m
+    owner_crg: top
+    period_ns: 41.6667
+    duty_cycle: 50.0
+    target_kind: crg_pins
+    pins:
+    - crg_id: top
+      rel_pin: u_top_crg/osc_24m
+    - crg_id: aon
+      rel_pin: u_aon_crg/osc_24m
+    - crg_id: npu
+      rel_pin: u_npu_sub/u_npu_crg/osc_24m
+  sub_modes:
+    top:
+      mode: NOM
+      voltage_mv: 850
+    cpu:
+      mode: NOM
+      voltage_mv: 850
+    npu:
+      mode: NOM
+      voltage_mv: 850
+  name: NOM
+- clock_periods_ns:
+    osc_24m: 41.6667
+    osc_32k: 30517.5781
+    clk_ext_ref: 25.0
+    pll_sys: 2.0
+    clk_axi_fab: 4.0
+    peri_clk_spi0: 8.0
+    cpu_pll_cpu: 1.0
+    cpu_clk_dbg: 2.0
+    clk_cpu_aux: 10.0
+    npu_pll_npu: 1.6667
+    npu_clk_npu_bus: 3.3334
+  clock_sources:
+    osc_24m:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/osc_24m
+        crg_id: top
+    osc_32k:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_aon_crg/osc_32k
+        crg_id: aon
+    pll_sys:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_top_crg/pll_sys
+        crg_id: top
+    cpu_pll_cpu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu
+        crg_id: cpu
+    npu_pll_npu:
+      scope: crg_pin
+      targets:
+      - kind: pin
+        path: u_npu_sub/u_npu_crg/pll_npu
+        crg_id: npu
+  output_clocks:
+    clk_axi_fab: clk_axi_fab
+    peri_clk_spi0: peri_clk_spi0
+  domains:
+    dom_osc24m:
+    - osc_24m
+    dom_osc32k:
+    - osc_32k
+    dom_ext_ref:
+    - clk_ext_ref
+    dom_pll_sys:
+    - pll_sys
+    - clk_axi_fab
+    - peri_clk_spi0
+    dom_cpu_pll:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    dom_cpu_aux:
+    - clk_cpu_aux
+    npu__dom_pll_npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  exclusive_pairs:
+  - name: excl_sys_vs_aux
+    relation: logically_exclusive
+    branches:
+    - - clk_axi_fab
+    - - clk_cpu_aux
+  explicit_async_pairs: []
+  gated_off_outputs: []
+  output_periods_ns:
+    clk_axi_fab: 4.0
+    peri_clk_spi0: 8.0
+  clken_ratios:
+    cpu_cluster0__aclken_cpu_dbg: 4
+  clken_parent_clocks:
+    cpu_cluster0__aclken_cpu_dbg:
+    - cpu_clk_dbg
+  inst_clocks:
+    top:
+    - pll_sys
+    - clk_axi_fab
+    aon:
+    - osc_32k
+    peri:
+    - peri_clk_spi0
+    cpu:
+    - cpu_pll_cpu
+    - cpu_clk_dbg
+    - clk_cpu_aux
+    npu:
+    - npu_pll_npu
+    - npu_clk_npu_bus
+  hw_req_dst_clocks:
+    hw_req_npu_to_top:
+    - clk_axi_fab
+    hw_req_ext_phy_vec:
+    - clk_axi_fab
+    hw_req_same_block:
+    - clk_axi_fab
+  external_boundary_clocks:
+  - clk_ext_ref
+  shared_root_clocks:
+  - clock: osc_24m
+    owner_crg: top
+    period_ns: 41.6667
+    duty_cycle: 50.0
+    target_kind: crg_pins
+    pins:
+    - crg_id: top
+      rel_pin: u_top_crg/osc_24m
+    - crg_id: aon
+      rel_pin: u_aon_crg/osc_24m
+    - crg_id: npu
+      rel_pin: u_npu_sub/u_npu_crg/osc_24m
+  sub_modes:
+    top:
+      mode: TURBO
+      voltage_mv: 900
+    cpu:
+      mode: TURBO
+      voltage_mv: 950
+    npu:
+      mode: TURBO
+      voltage_mv: 900
+  name: TURBO
