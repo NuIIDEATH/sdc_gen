@@ -4,13 +4,21 @@
 </p>
 
 <p align="center">
-  <img src="./assets/readme/en/hero.svg" width="100%" alt="soc_sdc v2.0: compile one SoC timing spec into zero-runtime-Tcl SDC constraints for Synopsys, Cadence, and Vivado.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/hero.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/hero.svg">
+    <img src="./assets/readme/en/hero.svg" width="100%" alt="soc_sdc v2.0: compile one SoC timing spec into zero-runtime-Tcl SDC constraints for Synopsys, Cadence, and Vivado.">
+  </picture>
 </p>
 
 `soc_sdc` compiles structured **8-sheet Excel** or **LLM-friendly `spec.yaml`** timing specs—together with upstream `soc_crg` (v1.2+), `pinmux_gen` (v1.3+), and nested subsystem handoffs—into flat, deterministic `.sdc` packages for **Synopsys**, **Cadence**, and **Vivado** in one build.
 
 <p align="center">
-  <img src="./assets/readme/en/before-after.svg" width="100%" alt="Before and after: legacy runtime Tcl SDC constraints compared against soc_sdc v2.0 deterministic compile-time static compilation.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/before-after.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/before-after.svg">
+    <img src="./assets/readme/en/before-after.svg" width="100%" alt="Before and after: legacy runtime Tcl SDC constraints compared against soc_sdc v2.0 deterministic compile-time static compilation.">
+  </picture>
 </p>
 
 ## Quick Start
@@ -35,11 +43,19 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
 ```
 
 <p align="center">
-  <img src="./assets/readme/en/section-workflow.svg" width="100%" alt="01 One spec, three dialects, zero runtime Tcl.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/section-workflow.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/section-workflow.svg">
+    <img src="./assets/readme/en/section-workflow.svg" width="100%" alt="01 One spec, three dialects, zero runtime Tcl.">
+  </picture>
 </p>
 
 <p align="center">
-  <img src="./assets/readme/en/workflow-board.svg" width="100%" alt="soc_sdc three-stage pipeline: Author and Inputs, Static Cut Engine and 3-Bucket Solver, and Signoff Outputs for Synopsys, Cadence, and Vivado.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/workflow-board.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/workflow-board.svg">
+    <img src="./assets/readme/en/workflow-board.svg" width="100%" alt="soc_sdc three-stage pipeline: Author and Inputs, Static Cut Engine and 3-Bucket Solver, and Signoff Outputs for Synopsys, Cadence, and Vivado.">
+  </picture>
 </p>
 
 - **Three dialects from one build**: Emits symmetric `synopsys/`, `cadence/`, and `vivado/` constraint trees with native pin/cell filter attributes, `-datapath_only` vs `-ignore_clock_latency`, and virtual-clock-safe physical stage scripts.
@@ -48,7 +64,11 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
 - **Legacy IP onboarding**: `soc_sdc import-raw-sdc` prefixes vendor `.sdc` files offline (handling nested `[list ...]` and bus indices) and flags cross-scope commands for review.
 
 <p align="center">
-  <img src="./assets/readme/en/section-review.svg" width="100%" alt="02 Built for LLM authoring and human signoff.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/section-review.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/section-review.svg">
+    <img src="./assets/readme/en/section-review.svg" width="100%" alt="02 Built for LLM authoring and human signoff.">
+  </picture>
 </p>
 
 Edit constraints in styled 8-sheet Excel or author directly in canonical `spec.yaml`, convert losslessly in either direction, and review changes with key-aligned risk tagging:
@@ -63,7 +83,11 @@ soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o revi
 ```
 
 <p align="center">
-  <img src="./assets/readme/en/diff-proof.svg" width="100%" alt="Real soc_sdc diff output showing HIGH impact tags on clock period and new false path changes with SOC-L05 and SOC-L07 review reminders.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/diff-proof.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/diff-proof.svg">
+    <img src="./assets/readme/en/diff-proof.svg" width="100%" alt="Real soc_sdc diff output showing HIGH impact tags on clock period and new false path changes with SOC-L05 and SOC-L07 review reminders.">
+  </picture>
 </p>
 
 ## Documentation

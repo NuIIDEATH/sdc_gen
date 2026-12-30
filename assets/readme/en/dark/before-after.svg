@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+  <title id="t">Before and after: runtime Tcl constraints vs compile-time static SDC</title>
+  <desc id="d">Compares brittle runtime Tcl SDC scripts against soc_sdc v2.0 deterministic static multi-dialect compilation.</desc>
+
+  <rect width="1200" height="360" rx="20" fill="#0D1117"/>
+  <rect x="1" y="1" width="1198" height="358" rx="19" fill="none" stroke="#30363D" stroke-width="1.5"/>
+
+  <g transform="translate(44 34)">
+    <rect x="0" y="0" width="522" height="292" rx="14" fill="#161B22" stroke="#5C2026" stroke-width="1.5"/>
+    <rect x="0" y="0" width="522" height="58" rx="14" fill="#2A1215"/>
+    <rect x="0" y="42" width="522" height="16" fill="#2A1215"/>
+    <text x="28" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#F85149">Legacy Runtime Tcl SDC</text>
+    <text x="28" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#CBD5E1">✕  Shared procs &amp; global arrays across files</text>
+    <text x="28" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#CBD5E1">✕  current_instance breaks across EDA tools</text>
+    <text x="28" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#CBD5E1">✕  ETM cuts leave dead clocks &amp; broken pins</text>
+    <text x="28" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#CBD5E1">✕  Layer 2 CDC silently shadowed by Layer 1</text>
+  </g>
+
+  <path d="M 580 180 L 616 180 M 606 168 L 620 180 L 606 192" fill="none" stroke="#3FB950" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g transform="translate(634 34)">
+    <rect x="0" y="0" width="522" height="292" rx="14" fill="#161B22" stroke="#1F6F3F" stroke-width="1.5"/>
+    <rect x="0" y="0" width="522" height="58" rx="14" fill="#0D2618"/>
+    <rect x="0" y="42" width="522" height="16" fill="#0D2618"/>
+    <text x="28" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#3FB950">soc_sdc v2.0 Static Compiler</text>
+    <text x="28" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#F0F6FC">✓  Zero runtime Tcl — flat literal paths &amp; periods</text>
+    <text x="28" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#F0F6FC">✓  One build emits Synopsys, Cadence &amp; Vivado</text>
+    <text x="28" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#F0F6FC">✓  4-anchor pruner strips dead clocks &amp; re-emits roots</text>
+    <text x="28" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="21" fill="#F0F6FC">✓  Strict 9-section order: Sec 6 L1 → Sec 7 L2 CDC</text>
+  </g>
+</svg>

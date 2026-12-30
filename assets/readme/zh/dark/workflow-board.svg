@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460" role="img" aria-labelledby="t d">
+  <title id="t">soc_sdc 编译流水线：输入 → 裁剪与求解 → 三方言签核输出</title>
+  <desc id="d">展示 Excel/YAML 规范、上游 CRG/Pinmux 清单经 4 锚点切面裁剪与 3-Bucket 求解输出三套 EDA 约束的流程。</desc>
+
+  <rect width="1200" height="460" rx="20" fill="#0D1117"/>
+  <rect x="1" y="1" width="1198" height="458" rx="19" fill="none" stroke="#30363D" stroke-width="1.5"/>
+
+  <g transform="translate(44 36)">
+    <rect x="0" y="0" width="352" height="388" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <rect x="0" y="0" width="352" height="6" rx="3" fill="#58A6FF"/>
+    <text x="22" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#58A6FF">01 · 输入规范</text>
+    <line x1="22" y1="88" x2="330" y2="88" stroke="#30363D" stroke-width="1"/>    <text x="22" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">8-Sheet Excel ⇄ spec.yaml</text>    <text x="22" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">双轨无损互转，支持 LLM 编写</text>
+    <line x1="22" y1="182" x2="330" y2="182" stroke="#30363D" stroke-width="1"/>    <text x="22" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">soc_crg v1.2 + pinmux v1.3</text>    <text x="22" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">单源时钟频率与 Pad 映射</text>
+    <line x1="22" y1="276" x2="330" y2="276" stroke="#30363D" stroke-width="1"/>    <text x="22" y="304" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">Git 文本规则与子系统交付</text>    <text x="22" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">cuts.yaml · cdc · exceptions</text>
+  </g>
+  <g transform="translate(424 36)">
+    <rect x="0" y="0" width="352" height="388" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <rect x="0" y="0" width="352" height="6" rx="3" fill="#D29922"/>
+    <text x="22" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#D29922">02 · 编译期求解</text>
+    <line x1="22" y1="88" x2="330" y2="88" stroke="#30363D" stroke-width="1"/>    <text x="22" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">4 锚点切面裁剪引擎</text>    <text x="22" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">混搭 RTL / ILM / ETM 任意深度</text>
+    <line x1="22" y1="182" x2="330" y2="182" stroke="#30363D" stroke-width="1"/>    <text x="22" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">纯 Python 3-Bucket 求解</text>    <text x="22" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">存活时钟零死钟、零空组</text>
+    <line x1="22" y1="276" x2="330" y2="276" stroke="#30363D" stroke-width="1"/>    <text x="22" y="304" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">SOC-L01 ~ L15 静态门禁</text>    <text x="22" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">拦截覆盖、ETM 出钟与动态残留</text>
+  </g>
+  <g transform="translate(804 36)">
+    <rect x="0" y="0" width="352" height="388" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <rect x="0" y="0" width="352" height="6" rx="3" fill="#3FB950"/>
+    <text x="22" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#3FB950">03 · 静态签核包</text>
+    <line x1="22" y1="88" x2="330" y2="88" stroke="#30363D" stroke-width="1"/>    <text x="22" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">Synopsys / Cadence / Vivado</text>    <text x="22" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">一次构建三套方言 + 5 DFT</text>
+    <line x1="22" y1="182" x2="330" y2="182" stroke="#30363D" stroke-width="1"/>    <text x="22" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">clock_lists + physical/</text>    <text x="22" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">虚拟时钟安全 + Innovus MMMC</text>
+    <line x1="22" y1="276" x2="330" y2="276" stroke="#30363D" stroke-width="1"/>    <text x="22" y="304" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">audit/ 真网表自检脚本</text>    <text x="22" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="18" fill="#8B949E">PT / Tempus Stylus 空集合核验</text>
+  </g>
+
+  <path d="M 402 230 L 418 230 M 412 222 L 420 230 L 412 238" fill="none" stroke="#8B949E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 782 230 L 798 230 M 792 222 L 800 230 L 792 238" fill="none" stroke="#8B949E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="136" viewBox="0 0 1200 136" role="img" aria-labelledby="t d">
+  <title id="t">01 一份规范，三套方言，零运行时 Tcl</title>
+  <desc id="d">从双轨输入、4 锚点切面裁剪到三家 EDA 静态产物。</desc>
+
+  <rect width="1200" height="136" rx="18" fill="#0D1117"/>
+  <rect x="1" y="1" width="1198" height="134" rx="17" fill="none" stroke="#30363D" stroke-width="1.2"/>
+
+  <text x="52" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="44" font-weight="800" fill="#58A6FF">01</text>
+  <line x1="128" y1="34" x2="128" y2="102" stroke="#30363D" stroke-width="2"/>
+  <text x="156" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="38" font-weight="700" fill="#F0F6FC">一份规范，三套方言，零运行时 Tcl</text>
+  <text x="156" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Liberation Sans', sans-serif" font-size="20" fill="#8B949E">从双轨输入、4 锚点切面裁剪到三家 EDA 静态产物。</text>
+
+  <path d="M 988 74 L 988 60 L 1008 60 L 1008 74 L 1028 74 L 1028 60 L 1048 60 L 1048 74 L 1068 74 L 1068 60 L 1088 60 L 1088 74 L 1108 74 L 1108 60 L 1128 60 L 1128 74 L 1148 74" fill="none" stroke="#58A6FF" stroke-width="2" stroke-linejoin="miter"/>
+</svg>
