@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
+  <title id="t">soc_sdc diff semantic signoff review output</title>
+  <desc id="d">Shows soc_sdc diff comparing Excel against YAML with HIGH impact tagging and SOC-L05/L07 review prompts.</desc>
+
+  <rect width="1200" height="420" rx="20" fill="#0B0F14"/>
+  <rect x="1" y="1" width="1198" height="418" rx="19" fill="none" stroke="#263244" stroke-width="1.5"/>
+
+  <!-- Top Terminal Chrome -->
+  <rect x="2" y="2" width="1196" height="48" rx="18" fill="#18212E"/>
+  <rect x="2" y="34" width="1196" height="16" fill="#18212E"/>
+  <line x1="2" y1="50" x2="1198" y2="50" stroke="#263244" stroke-width="1"/>
+  <circle cx="30" cy="26" r="6" fill="#FF5F56"/>
+  <circle cx="52" cy="26" r="6" fill="#FFBD2E"/>
+  <circle cx="74" cy="26" r="6" fill="#27C93F"/>
+  <text x="106" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="700" fill="#38BDF8">$ soc_sdc diff baseline.xlsx edited.yaml --format text</text>
+
+  <!-- Output Body (20px+ mono for crisp readability at 900px) -->
+  <g transform="translate(48 92)">
+    <text x="0" y="0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#F4F6F9">Summary: 3 changes (+1 added, ~2 modified | HIGH=3)</text>
+
+    <text x="0" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#C084FC">[overview]</text>
+    <text x="20" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#F43F5E">~ [HIGH]</text>
+    <text x="136" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" fill="#F4F6F9">cdc_default_max_delay: 20.0 → 15.0</text>
+
+    <text x="0" y="126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#C084FC">[macro_clocks]</text>
+    <text x="20" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#F43F5E">~ [HIGH]</text>
+    <text x="136" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" fill="#F4F6F9">ddr_dfi_clk · period_ns: 4.0 → 2.5</text>
+
+    <text x="0" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#C084FC">[exceptions]</text>
+    <text x="20" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#22C55E">+ [HIGH]</text>
+    <text x="136" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" fill="#F4F6F9">EX_NPU_NEW_FP (FP · cell:u_npu_sub/cfg_q_reg*)</text>
+    <text x="48" y="268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="600" fill="#F59E0B">! REVIEW: Missing signoff &#x27;owner&#x27; &amp; &#x27;reason&#x27; (SOC-L07)</text>
+    <text x="48" y="298" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="600" fill="#F59E0B">! REVIEW: Full false path — verify CDC overlap (SOC-L05)</text>
+  </g>
+</svg>
