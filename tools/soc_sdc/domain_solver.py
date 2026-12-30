@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import chain
@@ -107,7 +108,7 @@ def _resolve_group_clocks(
 ) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
-    for raw in spec_str.split(","):
+    for raw in re.split(r"[,;]", spec_str):
         tok = raw.strip()
         if not tok:
             continue
@@ -222,7 +223,7 @@ def solve_surviving_clock_relations(
         )
         if not dst_dom:
             continue
-        for tok in rule.group_b.split(","):
+        for tok in re.split(r"[,;]", rule.group_b):
             src_tok = _strip_dom(tok)
             src_dom = (
                 clock_to_domain.get(src_tok, src_tok)

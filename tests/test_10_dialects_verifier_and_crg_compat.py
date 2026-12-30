@@ -598,3 +598,115 @@ def test_commercial_eda_audit_regressions_p0_p1_p2(tmp_path: Path) -> None:
         assert p.returncode == 0, p.stderr
         assert expected_sub in p.stdout
         assert ("PT_RE:-ignored" if is_pt else "STYLUS_RPE") in p.stdout
+
+
+def test_round2_innovus_mmmc_physical_stages_and_semicolon_pads(tmp_path: Path) -> None:
+    """Regression tests for SDC-R2-1 (Innovus MMMC interactive guard) & SDC-R2-2 (';' pad split + metachar lint)."""
+    proj = tmp_path / "r2_proj"
+    spec_p = build_v2_fixture_workspace(proj)
+    wb = openpyxl.load_workbook(spec_p)
+    # Semicolon-separated Signal_or_Pad (matching 4_Links style)
+    wb["5_IO_Timing"].append(
+        [
+            "IF_SEMI_PADS",
+            "PAD_GPIO0; SPI0_MISO",
+            "OUT",
+            "ALL",
+            "SYS_SYNC",
+            "clk_axi_fab",
+            "FALSE",
+            1.5,
+            0.2,
+            "",
+            "",
+            "",
+            "Semicolon separated pads",
+        ]
+    )
+    wb.save(spec_p)
+
+    out_d = tmp_path / "r2_out"
+    res = build_project(parse_excel(spec_p), out_d)
+    errs = [i for i in res.lint_issues if i.severity == "ERROR"]
+    assert not errs, [e.format_line() for e in errs]
+
+    # SDC-R2-2: No ';' leaks into [get_ports [list ...]] across all 3 dialects
+    for dname in DIALECTS:
+        sdc_p = out_d / dname / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+        txt = sdc_p.read_text(encoding="utf-8")
+        assert "[get_ports [list PAD_GPIO0 PAD_SPI0_MISO_B]]" in txt
+        assert "PAD_GPIO0;" not in txt
+        assert verify_static_sdc(sdc_p).ok
+
+    # SDC-R2-2 negative: Tcl metacharacter in Signal_or_Pad rejected by SOC-L03
+    spec_bad = tmp_path / "r2_bad"
+    bad_p = build_v2_fixture_workspace(spec_bad)
+    wb_bad = openpyxl.load_workbook(bad_p)
+    wb_bad["5_IO_Timing"].append(
+        [
+            "IF_BAD_META",
+            "PAD_GPIO0$bad",
+            "IN",
+            "ALL",
+            "ASYNC",
+            "",
+            "FALSE",
+            None,
+            None,
+            "",
+            "",
+            "",
+            "Bad metachar",
+        ]
+    )
+    wb_bad.save(bad_p)
+    res_bad = build_project(parse_excel(bad_p), tmp_path / "r2_bad_out")
+    assert any(
+        i.code == "SOC-L03" and "metacharacter" in i.message
+        for i in res_bad.lint_issues
+    )
+
+    # SDC-R2-1: Mock Innovus 25.11 Stylus MMMC where SDC commands fail with TCLCMD-1048 unless
+    # set_interactive_constraint_modes is non-empty, then verify restore to {} and preservation of pre-set mode.
+    tclsh = shutil.which("tclsh")
+    assert tclsh is not None
+    cl_p = out_d / "cadence" / "cuts" / "all_rtl" / "clock_lists" / "turbo_clocks.tcl"
+    for stage_key in ("pre_cts", "post_cts"):
+        stage_p = res.physical_paths[stage_key]
+        innovus_driver = (
+            "set ::_icm {}\n"
+            "set ::_icm_history {}\n"
+            "proc all_constraint_modes {args} { return [list cm_func_nom cm_func_turbo] }\n"
+            "proc get_interactive_constraint_modes {} { return $::_icm }\n"
+            "proc set_interactive_constraint_modes {modes} { set ::_icm $modes; lappend ::_icm_history $modes }\n"
+            "proc get_clocks {args} { return [lindex $args end] }\n"
+            "proc _check_icm {} {\n"
+            '    if {[llength $::_icm] == 0} { error "TCLCMD-1048: no interactive constraint mode enabled" }\n'
+            "}\n"
+            "proc set_clock_latency {args} { _check_icm }\n"
+            "proc set_clock_transition {args} { _check_icm }\n"
+            "proc set_propagated_clock {args} { _check_icm }\n"
+            f"source {cl_p}\n"
+            f"source {stage_p}\n"
+            'puts "AFTER_DEFAULT_ICM:$::_icm|HIST:$::_icm_history"\n'
+            "# Now pre-enable a mode; sourcing must NOT overwrite or clear it\n"
+            "set ::_icm [list cm_user_custom]\n"
+            "set ::_icm_history {}\n"
+            f"source {stage_p}\n"
+            'puts "AFTER_PRESET_ICM:$::_icm|HIST:$::_icm_history"\n'
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".tcl", encoding="utf-8", delete=True
+        ) as tf:
+            tf.write(innovus_driver)
+            tf.flush()
+            p = subprocess.run(
+                [tclsh, tf.name],
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+        assert p.returncode == 0, f"{stage_key} failed Innovus MMMC mock: {p.stderr}"
+        assert "AFTER_DEFAULT_ICM:|HIST:{cm_func_nom cm_func_turbo} {}" in p.stdout
+        assert "AFTER_PRESET_ICM:cm_user_custom|HIST:" in p.stdout

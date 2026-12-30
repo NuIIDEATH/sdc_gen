@@ -379,7 +379,7 @@ Uses one of two schemas depending on `1_Overview.scope`:
 
 **B. `scope = CHIP_TOP` (`PAD_INTERFACES`)**
 - Columns: `If_ID | Signal_or_Pad | Direction | Mode_Scope | Timing_Type (ASYNC|SYS_SYNC|TEMPLATE) | Ref_Clock | Use_Vclk | Max_Delay_ns | Min_Delay_ns | Derived_Clk_Signal | Template_Name | Template_Params | Notes`
-- **Pinmux Resolution**: `Signal_or_Pad` accepts logical signal names (recommended) or direct physical pad names (comma-separated). For each mode's `Pinmux_Scenario`, `soc_sdc` resolves the logical signal via `scenario_selections.<sc>.pads` and disambiguates multi-source inputs via `in_muxes` (`SOC-L03` fails if unmapped or mux-blocked).
+- **Pinmux Resolution**: `Signal_or_Pad` accepts logical signal names (recommended) or direct physical pad names (comma- or semicolon-separated). For each mode's `Pinmux_Scenario`, `soc_sdc` resolves the logical signal via `scenario_selections.<sc>.pads` and disambiguates multi-source inputs via `in_muxes` (`SOC-L03` fails if unmapped or mux-blocked).
 - **`Use_Vclk = TRUE`**: Automatically creates `vclk_<Ref_Clock>` in Section 4 with the same period, duty cycle, and clock domain as `Ref_Clock`, preventing Post-CTS clock tree latency from distorting I/O budgets.
 - **`Derived_Clk_Signal`** (`SYS_SYNC` source-synchronous interfaces): Resolves the clock signal to its physical pad and emits `create_generated_clock` in Section 5 anchored to `Ref_Clock`'s real surviving `source_pin` (`SOC-L04` prevents self-referencing or virtual sources).
 - **`Timing_Type = TEMPLATE`**: Renders a built-in template from `templates/io/` (`rgmii_ddr`, `spi_master`, `i2c_od`) or a custom `.sdc` file with `Template_Params` (e.g., `tco_max=2.5;tco_min=0.5;clk_sig=SPI0_SCLK`).
@@ -553,7 +553,7 @@ source pd_scripts/corner_ssg_0p72v_125c.tcl
 Point each constraint mode in your MMMC view definition file to:
 1. `out/soc_top_sdc/cadence/cuts/<cut>/modes/func_<mode>.sdc`
 2. `out/soc_top_sdc/cadence/cuts/<cut>/clock_lists/<mode>_clocks.tcl`
-3. `out/soc_top_sdc/physical/stage_<pre|post>_cts.tcl`
+3. `out/soc_top_sdc/physical/stage_<pre|post>_cts.tcl` *(auto-enables & restores `set_interactive_constraint_modes` when sourced interactively in Innovus MMMC mode)*
 4. Backend corner constraints (`derate`, `pocv`, `uncertainty`, `max_transition`).
 
 #### Functional Mode (AMD Vivado)
@@ -664,7 +664,7 @@ out/<chip>_sdc/
 
 ## 8. Testing & Verification
 
-The repository includes 13 automated test suites (39 tests) covering live upstream integration, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
+The repository includes 13 automated test suites (40 tests) covering live upstream integration, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
 
 ```bash
 # Run the full test suite

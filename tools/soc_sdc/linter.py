@@ -401,6 +401,56 @@ def _check_l14_raw_and_external(
             )
 
 
+_TCL_PORT_METACHAR_RE = re.compile(r'[;${}"\r\n]')
+_LEAKED_PORT_LIST_SEMI_RE = re.compile(r"\[get_ports\s+\[list\s+[^\]]*;[^\]]*\]\]")
+
+
+def _check_io_port_metachars(
+    spec: SocSdcSpec,
+    issues: list[LintIssue],
+) -> None:
+    """Reject Tcl metacharacters (including stray ';') in 5_IO_Timing port/signal names."""
+    for pi in spec.pad_interfaces:
+        for sig in [
+            s.strip() for s in re.split(r"[,;]", pi.signal_or_pad) if s.strip()
+        ]:
+            if _TCL_PORT_METACHAR_RE.search(sig):
+                issues.append(
+                    LintIssue(
+                        "SOC-L03",
+                        "ERROR",
+                        f"PAD_INTERFACES '{pi.if_id}': Signal_or_Pad token '{sig}' contains forbidden Tcl metacharacter",
+                        pi.if_id,
+                    )
+                )
+        if pi.derived_clk_signal and _TCL_PORT_METACHAR_RE.search(
+            pi.derived_clk_signal
+        ):
+            issues.append(
+                LintIssue(
+                    "SOC-L03",
+                    "ERROR",
+                    f"PAD_INTERFACES '{pi.if_id}': Derived_Clk_Signal '{pi.derived_clk_signal}' contains forbidden Tcl metacharacter",
+                    pi.if_id,
+                )
+            )
+    for bb in spec.boundary_budgets:
+        if bb.ports_or_all_other.strip().upper() == "ALL_OTHER":
+            continue
+        for tok in [
+            t for t in re.split(r"[,;\s]+", bb.ports_or_all_other.strip()) if t
+        ]:
+            if _TCL_PORT_METACHAR_RE.search(tok):
+                issues.append(
+                    LintIssue(
+                        "SOC-L03",
+                        "ERROR",
+                        f"BOUNDARY_BUDGETS '{bb.rule_id}': port token '{tok}' contains forbidden Tcl metacharacter",
+                        bb.rule_id,
+                    )
+                )
+
+
 def _check_l15_static_output(
     spec: SocSdcSpec,
     emitted_sdcs: list[Path],
@@ -422,6 +472,15 @@ def _check_l15_static_output(
                         str(p),
                     )
                 )
+        if _LEAKED_PORT_LIST_SEMI_RE.search(text):
+            issues.append(
+                LintIssue(
+                    "SOC-L15",
+                    "ERROR",
+                    f"Residual semicolon inside [get_ports [list ...]] found in '{p.name}'",
+                    str(p),
+                )
+            )
         if strip_anchors and _ANCHOR_BEGIN_RE.search(text):
             issues.append(
                 LintIssue(
@@ -449,6 +508,7 @@ def run_static_lint(
     all_links, all_cdcs, all_exs, all_raw_files = _collect_all_rules(
         spec, active_scopes
     )
+    _check_io_port_metachars(spec, issues)
     _check_l05_exception_overlap(all_links, all_cdcs, all_exs, issues)
     _check_l06_missing_links(all_links, crg_manifest, issues)
     _check_l07_owner_reason(all_links, all_cdcs, all_exs, issues)

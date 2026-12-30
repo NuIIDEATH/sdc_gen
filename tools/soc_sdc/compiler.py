@@ -677,6 +677,36 @@ def _emit_clock_list_tcl(
     return "\n".join(lines)
 
 
+def _wrap_innovus_mmmc_guard(body_lines: list[str]) -> str:
+    """Wrap physical stage SDC commands with Innovus MMMC interactive-mode guard/restore."""
+    indented = "\n".join(f"    {ln}" for ln in body_lines)
+    return (
+        "if {[llength $SOC_REAL_CLKS] > 0} {\n"
+        "    set _soc_icm_restore 0\n"
+        "    if {[info commands set_interactive_constraint_modes] ne {} && [info commands all_constraint_modes] ne {}} {\n"
+        "        set _soc_prev_icm {}\n"
+        "        if {[info commands get_interactive_constraint_modes] ne {}} {\n"
+        "            set _soc_prev_icm [get_interactive_constraint_modes]\n"
+        "        } elseif {[info commands get_db] ne {}} {\n"
+        "            catch {set _soc_prev_icm [get_db interactive_constraint_modes]}\n"
+        "        }\n"
+        "        if {[llength $_soc_prev_icm] == 0} {\n"
+        "            set _soc_active_cm [all_constraint_modes -active]\n"
+        "            if {[llength $_soc_active_cm] > 0} {\n"
+        "                set_interactive_constraint_modes $_soc_active_cm\n"
+        "                set _soc_icm_restore 1\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+        f"{indented}\n"
+        "    if {$_soc_icm_restore} {\n"
+        "        set_interactive_constraint_modes {}\n"
+        "    }\n"
+        "    unset -nocomplain _soc_icm_restore _soc_prev_icm _soc_active_cm\n"
+        "}\n"
+    )
+
+
 def _write_physical_skeletons(out_dir: Path) -> dict[str, Path]:
     pdir = out_dir / "physical"
     pdir.mkdir(parents=True, exist_ok=True)
@@ -688,10 +718,12 @@ def _write_physical_skeletons(out_dir: Path) -> dict[str, Path]:
         "if {![info exists SOC_REAL_CLKS]} {\n"
         '    error "SOC_REAL_CLKS not defined; source clock_lists/<mode>_clocks.tcl first"\n'
         "}\n"
-        "if {[llength $SOC_REAL_CLKS] > 0} {\n"
-        "    set_clock_latency -source 0.0 [get_clocks $SOC_REAL_CLKS]\n"
-        "    set_clock_transition 0.1 [get_clocks $SOC_REAL_CLKS]\n"
-        "}\n",
+        + _wrap_innovus_mmmc_guard(
+            [
+                "set_clock_latency -source 0.0 [get_clocks $SOC_REAL_CLKS]",
+                "set_clock_transition 0.1 [get_clocks $SOC_REAL_CLKS]",
+            ]
+        ),
         encoding="utf-8",
     )
 
@@ -702,9 +734,11 @@ def _write_physical_skeletons(out_dir: Path) -> dict[str, Path]:
         "if {![info exists SOC_REAL_CLKS]} {\n"
         '    error "SOC_REAL_CLKS not defined; source clock_lists/<mode>_clocks.tcl first"\n'
         "}\n"
-        "if {[llength $SOC_REAL_CLKS] > 0} {\n"
-        "    set_propagated_clock [get_clocks $SOC_REAL_CLKS]\n"
-        "}\n",
+        + _wrap_innovus_mmmc_guard(
+            [
+                "set_propagated_clock [get_clocks $SOC_REAL_CLKS]",
+            ]
+        ),
         encoding="utf-8",
     )
 
@@ -1031,7 +1065,9 @@ def _compile_func_mode(
             if not mode_in_scope(mode.chip_mode, pi.mode_scope):
                 continue
             pads: list[str] = []
-            for sig in [s.strip() for s in pi.signal_or_pad.split(",") if s.strip()]:
+            for sig in [
+                s.strip() for s in re.split(r"[,;]", pi.signal_or_pad) if s.strip()
+            ]:
                 rpads, status, err = resolve_pinmux_signal(
                     pmx_mf, mode.pinmux_scenario, sig
                 )
@@ -1950,7 +1986,7 @@ def _compile_func_mode(
                 continue
             if bb.ports_or_all_other.strip().upper() == "ALL_OTHER":
                 continue
-            for p in bb.ports_or_all_other.replace(",", " ").split():
+            for p in re.split(r"[,;\s]+", bb.ports_or_all_other.strip()):
                 if p.strip():
                     explicit_ports.append(p.strip())
         excl_all = list(dict.fromkeys([*excl_ports, *explicit_ports]))
@@ -1959,7 +1995,7 @@ def _compile_func_mode(
                 continue
             per = solved.clock_periods_ns.get(bb.ref_clock)
             is_all_other = bb.ports_or_all_other.strip().upper() == "ALL_OTHER"
-            toks = bb.ports_or_all_other.replace(",", " ").split()
+            toks = [t for t in re.split(r"[,;\s]+", bb.ports_or_all_other.strip()) if t]
             single_or_list = (
                 f"[get_ports {toks[0]}]"
                 if len(toks) == 1
