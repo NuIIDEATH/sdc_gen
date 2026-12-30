@@ -49,6 +49,14 @@
   </picture>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/workflow-board.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/workflow-board.svg">
+    <img src="./assets/readme/en/workflow-board.svg" width="100%" alt="soc_sdc three-stage pipeline: Author and Inputs, Static Cut Engine and 3-Bucket Solver, and Signoff Outputs for Synopsys, Cadence, and Vivado.">
+  </picture>
+</p>
+
 ## Quick Start & Usage
 
 Requires Python 3.10+ (`tclsh` optional for local sandbox checks).
@@ -91,7 +99,43 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc \
   </picture>
 </p>
 
-## Visual Screenshots & Previews
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/diff-proof.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/diff-proof.svg">
+    <img src="./assets/readme/en/diff-proof.svg" width="100%" alt="soc_sdc diff semantic signoff output card showing HIGH/MEDIUM/LOW risk tags and review checklist.">
+  </picture>
+</p>
+
+## Live Real Captures (From `examples/v2_demo`)
+
+### 1. Live 8-Sheet Excel Workbook (`soc_top_sdc.xlsx`)
+
+<p align="center">
+  <img src="./docs/assets/real_excel_workbook_capture.png" width="100%" alt="Live workbook capture read directly from examples/v2_demo/soc_top_sdc.xlsx showing styled headers, dropdown validations, and all 8 sheet tabs.">
+</p>
+
+### 2. Verbatim 3-Dialect Static SDC Output (`synopsys/` · `cadence/` · `vivado/`)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_3dialect_sdc_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_3dialect_sdc_capture_light.png">
+    <img src="./docs/assets/real_3dialect_sdc_capture_light.png" width="100%" alt="Side-by-side verbatim output from compiled Synopsys, Cadence, and Vivado func_nom.sdc highlighting native pin filters, -ignore_clock_latency vs -datapath_only, and sizeof_collection vs llength.">
+  </picture>
+</p>
+
+### 3. Live CLI Build, Artifact Tree & Verbatim `signoff_audit_report.md`
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_audit_and_tree_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_audit_and_tree_capture_light.png">
+    <img src="./docs/assets/real_audit_and_tree_capture_light.png" width="100%" alt="Live terminal execution of soc_sdc build --strict, generated 3-dialect output directory tree, and verbatim audit/signoff_audit_report.md tables.">
+  </picture>
+</p>
+
+## Visual Walkthrough & Previews
 
 ### 1. Dual-Track Authoring: Styled 8-Sheet Excel ⇄ LLM-Native `spec.yaml`
 

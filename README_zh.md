@@ -49,6 +49,14 @@
   </picture>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/workflow-board.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/workflow-board.svg">
+    <img src="./assets/readme/zh/workflow-board.svg" width="100%" alt="soc_sdc 三阶段编译流水线：录入与上游输入、静态切面与 3-Bucket 求解器、Synopsys/Cadence/Vivado 三方言输出。">
+  </picture>
+</p>
+
 ## 快速上手与简明用法
 
 环境要求：Python 3.10+（本地沙箱校验可选 `tclsh`）。
@@ -91,7 +99,43 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc \
   </picture>
 </p>
 
-## 截图与效果预览
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/diff-proof.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/diff-proof.svg">
+    <img src="./assets/readme/zh/diff-proof.svg" width="100%" alt="soc_sdc diff 语义签核评审输出卡片，展示 HIGH/MEDIUM/LOW 风险分级与评审提示。">
+  </picture>
+</p>
+
+## 实拍图（直接采自 `examples/v2_demo` 真实产物）
+
+### 1. 真实 8-Sheet Excel 工作簿实拍（`soc_top_sdc.xlsx`）
+
+<p align="center">
+  <img src="./docs/assets/real_excel_workbook_capture.png" width="100%" alt="直接读取 examples/v2_demo/soc_top_sdc.xlsx 渲染的真实工作簿截图，展示样式表头、下拉校验与 8 个工作表标签。">
+</p>
+
+### 2. 三方言真实编译产物逐行对比（`synopsys/` · `cadence/` · `vivado/`）
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_3dialect_sdc_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_3dialect_sdc_capture_light.png">
+    <img src="./docs/assets/real_3dialect_sdc_capture_light.png" width="100%" alt="真实编译输出的 Synopsys、Cadence、Vivado 三套 func_nom.sdc 逐行实拍对比，高亮原生引脚过滤属性与延迟原语差异。">
+  </picture>
+</p>
+
+### 3. 真实终端编译、产物目录树与 `signoff_audit_report.md` 实拍
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_audit_and_tree_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_audit_and_tree_capture_light.png">
+    <img src="./docs/assets/real_audit_and_tree_capture_light.png" width="100%" alt="soc_sdc build --strict 实机终端输出、产物目录树与真实生成的 audit/signoff_audit_report.md 截图。">
+  </picture>
+</p>
+
+## 示意图与效果预览
 
 ### 1. 双轨录入：8-Sheet Excel ⇄ LLM 原生 `spec.yaml`
 
