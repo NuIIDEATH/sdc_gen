@@ -379,7 +379,10 @@ class UpstreamCrgManifest:
     cdc_default_max_delay: float = 20.0
     cdc_sync_margin: float = 0.8
     subst_vars: dict[str, str] = field(
-        default_factory=lambda: {"hier_prefix": "_crg_hp", "blk_hier_prefix": "_crg_blk_hp"}
+        default_factory=lambda: {
+            "hier_prefix": "_crg_hp",
+            "blk_hier_prefix": "_crg_blk_hp",
+        }
     )
     dialects: dict[str, dict[str, Any]] = field(default_factory=dict)
     crg_instances: dict[str, CrgInstanceInfo] = field(default_factory=dict)
@@ -388,7 +391,9 @@ class UpstreamCrgManifest:
     clken_outputs: dict[str, CrgClkenInfo] = field(default_factory=dict)
     hw_req_inputs: dict[str, CrgHwReqInfo] = field(default_factory=dict)
     reset_inputs: list[CrgResetInfo] = field(default_factory=list)
-    default_view: CrgViewSnapshot = field(default_factory=lambda: CrgViewSnapshot(name="default"))
+    default_view: CrgViewSnapshot = field(
+        default_factory=lambda: CrgViewSnapshot(name="default")
+    )
     modes: dict[str, CrgViewSnapshot] = field(default_factory=dict)
 
     def get_view(self, mode_name: str) -> CrgViewSnapshot | None:
@@ -425,13 +430,18 @@ class UpstreamPinmuxManifest:
     schema_version: str
     padring_inst_name: str = "u_padring"
     subst_vars: dict[str, str] = field(
-        default_factory=lambda: {"hier_prefix": "_pmx_hp", "padring_inst": "_pmx_padring"}
+        default_factory=lambda: {
+            "hier_prefix": "_pmx_hp",
+            "padring_inst": "_pmx_padring",
+        }
     )
     func_base: str = ""
     exceptions: str = ""
     scenarios: dict[str, str] = field(default_factory=dict)
     dft_modes: dict[str, str] = field(default_factory=dict)
-    scenario_selections: dict[str, PinmuxScenarioSelection] = field(default_factory=dict)
+    scenario_selections: dict[str, PinmuxScenarioSelection] = field(
+        default_factory=dict
+    )
     signal_to_pads: dict[str, list[str]] = field(default_factory=dict)
     clock_pins: list[dict[str, Any]] = field(default_factory=list)
     analog_connections: list[dict[str, Any]] = field(default_factory=list)
@@ -509,7 +519,9 @@ class CompiledModeResult:
     clken_ledger: list[dict[str, Any]] = field(default_factory=list)
     cdc_ledger: list[dict[str, Any]] = field(default_factory=list)
     exception_ledger: list[dict[str, Any]] = field(default_factory=list)
-    exclusive_groups: list[tuple[str, str, list[list[str]]]] = field(default_factory=list)
+    exclusive_groups: list[tuple[str, str, list[list[str]]]] = field(
+        default_factory=list
+    )
     async_groups: list[tuple[str, list[list[str]]]] = field(default_factory=list)
 
 

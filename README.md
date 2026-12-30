@@ -484,7 +484,7 @@ Custom templates can be referenced by relative path in `6_CDC` (`BRIDGE`) or `5_
 | `${T_SRC}`, `${T_DST}`, `${T_MIN}`, `${T_BUS}` | CDC (and `${T_SRC}`/`${T_DST}` in I/O) | Exact 4-decimal ns budgets (`min(T_SRC, T_DST)`, bus budget) |
 | `${REF_CLK}`, `${VCLK}`, `${PADS}`, `${DERIVED_CLK_PAD}` | I/O | Reference clock, virtual clock, resolved pad list, derived clock pad |
 | `${OPT_MAX_DELAY}` | Both | `-ignore_clock_latency` (Synopsys/Cadence) or `-datapath_only` (Vivado) |
-| `${FILTER_SYNC_IN}`, `${FILTER_SEQ}`, `${SIZEOF}` | Both | Dialect-native pin/cell filters and `sizeof_collection` / `llength` |
+| `${FILTER_SYNC_IN}`, `${FILTER_SEQ}`, `${FULL_NAME_ATTR}`, `${SIZEOF}` | Both | Dialect-native pin/cell filters, hierarchical `full_name`/`NAME` attribute, and `sizeof_collection` / `llength` |
 | `${<PARAM_KEY_UPPER>}` | I/O | Any `k=v` entry passed via `Template_Params` (e.g., `tco_max=2.5` -> `${TCO_MAX}`) |
 
 ---
@@ -596,7 +596,7 @@ source out/soc_top_sdc/audit/pt_tempus_self_check_tapeout_mix_turbo.tcl
 
 The script automatically detects PrimeTime vs. Tempus and runs three hard checks:
 1. **Empty-Collection Audit**: Queries every `EXT_HW_REQ`, `CLKEN`, `GLOBAL`/`BRIDGE`/`INST` CDC, and `7_Exceptions` target object in the real netlist. Any zero-hit query emits `ERROR [SOC-AUDIT-EMPTY] <Rule_ID>: <expr>` and fails the audit.
-2. **Exception Shadowing Audit**: Runs `report_exceptions -ignored` (PrimeTime) or `report_exceptions -redundant` (Tempus) to catch overwritten Layer 2 CDC or MCP rules.
+2. **Exception Shadowing Audit**: Runs `report_exceptions -ignored` (PrimeTime), `report_path_exceptions` (Tempus Stylus), or `report_exceptions -redundant` (Tempus Legacy) to catch overwritten Layer 2 CDC or MCP rules.
 3. **Timing Completeness Summary**: Runs `check_timing -verbose` summarizing `no_clock`, `unconstrained_endpoints`, `multiple_clock`, and `loops`, returning a clear `PASS` / `FAIL` status.
 
 ---
@@ -664,7 +664,7 @@ out/<chip>_sdc/
 
 ## 8. Testing & Verification
 
-The repository includes 13 automated test suites (38 tests) covering live upstream integration, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
+The repository includes 13 automated test suites (39 tests) covering live upstream integration, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
 
 ```bash
 # Run the full test suite

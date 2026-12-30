@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-import yaml
 
+import yaml
 from soc_sdc.compiler import build_project
 from soc_sdc.excel_io import parse_excel
 from soc_sdc.model import DIALECTS
+
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
 
@@ -28,11 +29,17 @@ def test_e2e_crg_pinmux_three_dialects(tmp_path: Path) -> None:
 
     for d in DIALECTS:
         assert (out_dir / d / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").is_file()
-        assert (out_dir / d / "cuts" / "tapeout_mix" / "modes" / "func_turbo.sdc").is_file()
-        assert (out_dir / d / "cuts" / "all_rtl" / "clock_lists" / "turbo_clocks.tcl").is_file()
+        assert (
+            out_dir / d / "cuts" / "tapeout_mix" / "modes" / "func_turbo.sdc"
+        ).is_file()
+        assert (
+            out_dir / d / "cuts" / "all_rtl" / "clock_lists" / "turbo_clocks.tcl"
+        ).is_file()
 
     # Verify Pinmux in_muxes selected PAD_SPI0_MISO_B (NOT PAD_SPI0_MISO_A)
-    turbo_sdc = (out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    turbo_sdc = (
+        out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "PAD_SPI0_MISO_B" in turbo_sdc
     assert "PAD_SPI0_MISO_A" not in turbo_sdc
 

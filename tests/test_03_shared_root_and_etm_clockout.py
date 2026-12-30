@@ -8,6 +8,7 @@ from soc_sdc.compiler import build_project
 from soc_sdc.cut_engine import prune_and_split_crg_core_sdc
 from soc_sdc.excel_io import parse_excel
 from soc_sdc.model import CrgViewSnapshot
+
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
 
@@ -36,16 +37,31 @@ def test_shared_root_reemission_single_and_all_pruned() -> None:
     )
     # Prune owner_crg ('top') -> single surviving pin ('npu'), NO [list ...]
     r1 = prune_and_split_crg_core_sdc(
-        lines, crg_inst_id="top_crg", crg_hp="", pruned_crgs={"top"}, view=view, clock_inputs=[], strip_internal_anchors=True
+        lines,
+        crg_inst_id="top_crg",
+        crg_hp="",
+        pruned_crgs={"top"},
+        view=view,
+        clock_inputs=[],
+        strip_internal_anchors=True,
     )
     joined1 = "\n".join(r1.crg_body_lines)
-    assert 'create_clock -name osc_24m -period 41.6667 -waveform {0.0000 20.8333} [get_pins "u_npu/osc"]' in joined1
+    assert (
+        'create_clock -name osc_24m -period 41.6667 -waveform {0.0000 20.8333} [get_pins "u_npu/osc"]'
+        in joined1
+    )
     assert "[list " not in joined1
     assert not r1.pruned_shared_clks
 
     # Prune ALL consumers -> clock omitted and added to pruned_shared_clks
     r2 = prune_and_split_crg_core_sdc(
-        lines, crg_inst_id="top_crg", crg_hp="", pruned_crgs={"top", "npu"}, view=view, clock_inputs=[], strip_internal_anchors=True
+        lines,
+        crg_inst_id="top_crg",
+        crg_hp="",
+        pruned_crgs={"top", "npu"},
+        view=view,
+        clock_inputs=[],
+        strip_internal_anchors=True,
     )
     assert not any("create_clock -name osc_24m" in ln for ln in r2.crg_body_lines)
     assert "osc_24m" in r2.pruned_shared_clks
@@ -53,10 +69,14 @@ def test_shared_root_reemission_single_and_all_pruned() -> None:
 
 def test_etm_reverse_clockout_soc_l13(tmp_path: Path) -> None:
     # Negative: missing ETM_ONLY macro clock triggers SOC-L13 ERROR
-    spec_bad = parse_excel(build_v2_fixture_workspace(tmp_path / "bad", include_npu_reverse_clk=True))
+    spec_bad = parse_excel(
+        build_v2_fixture_workspace(tmp_path / "bad", include_npu_reverse_clk=True)
+    )
     res_bad = build_project(spec_bad, tmp_path / "out_bad")
     l13_bad = [i for i in res_bad.lint_issues if i.code == "SOC-L13"]
-    assert l13_bad, "Expected SOC-L13 error when ETM CRG drives surviving CRG without 3_Macro_Clocks"
+    assert l13_bad, (
+        "Expected SOC-L13 error when ETM CRG drives surviving CRG without 3_Macro_Clocks"
+    )
 
     # Positive: add 3_Macro_Clocks with Cut_Scope=ETM_ONLY -> clears SOC-L13
     spec_ok = parse_excel(
@@ -64,7 +84,18 @@ def test_etm_reverse_clockout_soc_l13(tmp_path: Path) -> None:
             tmp_path / "ok",
             include_npu_reverse_clk=True,
             extra_macro_clocks=[
-                ["npu_clk_export", "npu_sub", "PIN", "u_npu_crg/npu_clk_export", 5.0, 50.0, "dom_npu_exp", "ALL", "ETM_ONLY", "ETM reverse clock"]
+                [
+                    "npu_clk_export",
+                    "npu_sub",
+                    "PIN",
+                    "u_npu_crg/npu_clk_export",
+                    5.0,
+                    50.0,
+                    "dom_npu_exp",
+                    "ALL",
+                    "ETM_ONLY",
+                    "ETM reverse clock",
+                ]
             ],
         )
     )

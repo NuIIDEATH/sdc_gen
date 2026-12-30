@@ -8,10 +8,10 @@ from typing import Any
 import yaml
 
 from .model import (
+    VALID_CUT_VIEWS,
     CdcRuleSpec,
     CutProfile,
     ExceptionSpec,
-    VALID_CUT_VIEWS,
     norm_hier,
 )
 
@@ -19,8 +19,12 @@ from .model import (
 def parse_cuts_yaml(path: Path | None) -> list[CutProfile]:
     """Load Cut Profiles from cuts.yaml and always ensure built-in all_rtl & all_etm exist."""
     profiles: dict[str, CutProfile] = {
-        "all_rtl": CutProfile(name="all_rtl", default_view="rtl", overrides={}, force_default=True),
-        "all_etm": CutProfile(name="all_etm", default_view="etm", overrides={}, force_default=True),
+        "all_rtl": CutProfile(
+            name="all_rtl", default_view="rtl", overrides={}, force_default=True
+        ),
+        "all_etm": CutProfile(
+            name="all_etm", default_view="etm", overrides={}, force_default=True
+        ),
     }
     if path is None or not path.is_file():
         return list(profiles.values())
@@ -36,14 +40,18 @@ def parse_cuts_yaml(path: Path | None) -> list[CutProfile]:
         has_explicit = "default" in body
         default_view = str(body.get("default", "rtl")).strip().lower()
         if default_view not in VALID_CUT_VIEWS:
-            raise ValueError(f"{path}: cut '{cname}' invalid default view '{default_view}'")
+            raise ValueError(
+                f"{path}: cut '{cname}' invalid default view '{default_view}'"
+            )
         overrides: dict[str, str] = {}
         for k, v in body.items():
             if k == "default":
                 continue
             vv = str(v).strip().lower()
             if vv not in VALID_CUT_VIEWS:
-                raise ValueError(f"{path}: cut '{cname}' target '{k}' invalid view '{vv}'")
+                raise ValueError(
+                    f"{path}: cut '{cname}' target '{k}' invalid view '{vv}'"
+                )
             overrides[norm_hier(str(k)) or str(k).strip()] = vv
         force = cname in ("all_rtl", "all_etm") and not overrides
         profiles[str(cname)] = CutProfile(
@@ -80,7 +88,7 @@ def parse_cdc_rules_yaml(
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     raw_rules = data.get("rules") if isinstance(data, dict) else data
     if not isinstance(raw_rules, list):
-        raise ValueError(f"{path}: expected 'rules' list in cdc_rules.yaml")
+        raise TypeError(f"{path}: expected 'rules' list in cdc_rules.yaml")
 
     out: list[CdcRuleSpec] = []
     for idx, item in enumerate(raw_rules, 1):

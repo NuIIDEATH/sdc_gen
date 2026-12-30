@@ -27,7 +27,10 @@ class ClockRelations:
     def is_same_clock_group(self, a: str, b: str) -> bool:
         if a not in self.domains or b not in self.domains:
             return False
-        return self.domains[a] == self.domains[b] and frozenset((a, b)) not in self.explicit
+        return (
+            self.domains[a] == self.domains[b]
+            and frozenset((a, b)) not in self.explicit
+        )
 
     def is_exclusive_pair(self, a: str, b: str) -> bool:
         return frozenset((a, b)) in self.exclusive
@@ -39,7 +42,9 @@ class ClockRelations:
             for pair in self.exclusive
             if len(pair) == 2
             for a, b in [tuple(pair)]
-            if a in self.domains and b in self.domains and self.domains[a] != self.domains[b]
+            if a in self.domains
+            and b in self.domains
+            and self.domains[a] != self.domains[b]
             for clk in (a, b)
         }
         clean = [[clk for clk in dom if clk not in blocked] for dom in domain_groups]
@@ -117,10 +122,9 @@ def _resolve_group_clocks(
                 if c not in seen:
                     seen.add(c)
                     out.append(c)
-        elif tok in clock_to_domain:
-            if tok not in seen:
-                seen.add(tok)
-                out.append(tok)
+        elif tok in clock_to_domain and tok not in seen:
+            seen.add(tok)
+            out.append(tok)
     return out
 
 
@@ -162,8 +166,11 @@ def solve_surviving_clock_relations(
         s_copy = dict(src)
         if "targets" in s_copy and isinstance(s_copy["targets"], list):
             s_copy["targets"] = [
-                t for t in s_copy["targets"]
-                if not (isinstance(t, dict) and str(t.get("crg_id") or "") in pruned_crgs)
+                t
+                for t in s_copy["targets"]
+                if not (
+                    isinstance(t, dict) and str(t.get("crg_id") or "") in pruned_crgs
+                )
             ]
         clock_sources[clk] = s_copy
 
@@ -201,21 +208,32 @@ def solve_surviving_clock_relations(
 
     # 5. Apply SYNC_MERGE from 8_Clock_Groups first
     merge_map: dict[str, str] = {}
-    active_cg_rules = [r for r in clock_group_rules if mode_in_scope(mode_name, r.mode_scope)]
+    active_cg_rules = [
+        r for r in clock_group_rules if mode_in_scope(mode_name, r.mode_scope)
+    ]
     for rule in active_cg_rules:
         if rule.relation != "SYNC_MERGE":
             continue
         dst_tok = _strip_dom(rule.group_a)
-        dst_dom = clock_to_domain.get(dst_tok, dst_tok) if dst_tok not in domain_to_clocks else dst_tok
+        dst_dom = (
+            clock_to_domain.get(dst_tok, dst_tok)
+            if dst_tok not in domain_to_clocks
+            else dst_tok
+        )
         if not dst_dom:
             continue
         for tok in rule.group_b.split(","):
             src_tok = _strip_dom(tok)
-            src_dom = clock_to_domain.get(src_tok, src_tok) if src_tok not in domain_to_clocks else src_tok
+            src_dom = (
+                clock_to_domain.get(src_tok, src_tok)
+                if src_tok not in domain_to_clocks
+                else src_tok
+            )
             if src_dom and src_dom != dst_dom:
                 merge_map[src_dom] = dst_dom
 
     if merge_map:
+
         def _resolve_dom(d: str) -> str:
             seen: set[str] = set()
             cur = d
@@ -246,7 +264,11 @@ def solve_surviving_clock_relations(
         raw_branches = ep.get("branches") or []
         surv_branches: list[list[str]] = []
         for br in raw_branches:
-            b_clks = [str(c) for c in br if str(c) not in pruned_clks and str(c) in clock_to_domain]
+            b_clks = [
+                str(c)
+                for c in br
+                if str(c) not in pruned_clks and str(c) in clock_to_domain
+            ]
             if b_clks:
                 surv_branches.append(list(dict.fromkeys(b_clks)))
         if len(surv_branches) >= 2:
@@ -267,7 +289,11 @@ def solve_surviving_clock_relations(
     # Apply user PHYS_EXCL / LOG_EXCL / ASYNC from 8_Clock_Groups
     for rule in active_cg_rules:
         if rule.relation in ("PHYS_EXCL", "LOG_EXCL"):
-            flag = "-physically_exclusive" if rule.relation == "PHYS_EXCL" else "-logically_exclusive"
+            flag = (
+                "-physically_exclusive"
+                if rule.relation == "PHYS_EXCL"
+                else "-logically_exclusive"
+            )
             ga = _resolve_group_clocks(rule.group_a, domain_to_clocks, clock_to_domain)
             gb = _resolve_group_clocks(rule.group_b, domain_to_clocks, clock_to_domain)
             if ga and gb:
@@ -293,7 +319,11 @@ def solve_surviving_clock_relations(
     dom_lists = [clist for clist in domain_to_clocks.values() if clist]
     async_groups: list[tuple[str, list[list[str]]]] = []
     for idx, grp_set in enumerate(rel.async_sets(dom_lists), 1):
-        gname = f"grp_{sanitize_ident(scope_name)}_async" if idx == 1 else f"grp_{sanitize_ident(scope_name)}_async_{idx}"
+        gname = (
+            f"grp_{sanitize_ident(scope_name)}_async"
+            if idx == 1
+            else f"grp_{sanitize_ident(scope_name)}_async_{idx}"
+        )
         async_groups.append((gname, grp_set))
 
     # 8. Build bidirectional Layer 1 pairs (covering all non-exclusive async pairs)

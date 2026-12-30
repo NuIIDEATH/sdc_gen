@@ -31,3 +31,6 @@ where = ["tools"]
 
 [tool.setuptools.package-data]
 soc_sdc = ["templates/cdc/*", "templates/io/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

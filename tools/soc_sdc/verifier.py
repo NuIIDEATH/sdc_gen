@@ -76,9 +76,43 @@ interp eval $_safe {
         return [list "pin:$pat"]
     }
     proc get_cells {args} {
+        set has_hier 0
+        set pos_args {}
+        set skip_next ""
+        set filter_expr ""
+        foreach a $args {
+            if {$skip_next ne ""} {
+                if {$skip_next eq "-filter"} { set filter_expr $a }
+                set skip_next ""
+                continue
+            }
+            if {$a eq "-hier" || $a eq "-hierarchical"} {
+                set has_hier 1
+                continue
+            }
+            if {$a eq "-filter" || $a eq "-of_objects"} {
+                set skip_next $a
+                continue
+            }
+            if {[string match "-*" $a]} {
+                continue
+            }
+            lappend pos_args $a
+        }
+        if {$has_hier && [llength $pos_args] > 0} {
+            foreach pa $pos_args {
+                foreach elem $pa {
+                    if {[string first "/" $elem] >= 0} {
+                        error "get_cells -hier: slash-delimited hierarchical pattern '$elem' fails in Cadence Tempus; omit -hier or use -filter full_name =~ ..."
+                    }
+                }
+            }
+        }
         set pat [lindex $args end]
-        if {$::_mock_empty_pat ne "" && [string match "*$::_mock_empty_pat*" $pat]} {
-            return {}
+        if {$::_mock_empty_pat ne ""} {
+            if {[string match "*$::_mock_empty_pat*" $pat] || [string match "*$::_mock_empty_pat*" $filter_expr]} {
+                return {}
+            }
         }
         return [list "cell:$pat"]
     }
@@ -112,6 +146,9 @@ interp eval $_safe {
         }
     }
     proc create_generated_clock {args} {
+        if {[lsearch -exact $args "-master_clock"] >= 0 && [lsearch -exact $args "-add"] < 0} {
+            error "create_generated_clock: -master_clock requires -add (SDC-204 / TCLCMD-394): $args"
+        }
         set idx [lsearch -exact $args "-name"]
         if {$idx >= 0} {
             set n [lindex $args [expr {$idx + 1}]]
@@ -191,8 +228,12 @@ def _run_tclsh(
     if tclsh is None:
         return VerifyResult(ok=False, errors=["tclsh not found on PATH"])
     mode = "verify_strict_clks" if strict_clocks else "verify"
-    eff_dialect = (dialect.strip().lower() if dialect else _infer_dialect_from_path(script_path))
-    with tempfile.NamedTemporaryFile("w", suffix=".tcl", encoding="utf-8", delete=True) as tf:
+    eff_dialect = (
+        dialect.strip().lower() if dialect else _infer_dialect_from_path(script_path)
+    )
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".tcl", encoding="utf-8", delete=True
+    ) as tf:
         tf.write(_HARNESS_TCL)
         tf.flush()
         proc = subprocess.run(
@@ -208,6 +249,7 @@ def _run_tclsh(
             text=True,
             capture_output=True,
             timeout=15,
+            check=False,
         )
     prop: list[str] = []
     for line in proc.stdout.splitlines():
@@ -239,12 +281,16 @@ def verify_static_sdc(
     are validated against Synopsys (pin_direction/is_clock_pin), Cadence (direction/is_clock),
     and Vivado (DIRECTION/IS_CLOCK).
     """
-    return _run_tclsh(Path(sdc_path).resolve(), strict_clocks=strict_clocks, dialect=dialect)
+    return _run_tclsh(
+        Path(sdc_path).resolve(), strict_clocks=strict_clocks, dialect=dialect
+    )
 
 
 def verify_physical_stage(stage_path: Path, clock_list_path: Path) -> VerifyResult:
     """Verify physical/stage_*.tcl with a generated clock_list and capture propagated clocks."""
-    return _run_tclsh(Path(stage_path).resolve(), clock_list_path=Path(clock_list_path).resolve())
+    return _run_tclsh(
+        Path(stage_path).resolve(), clock_list_path=Path(clock_list_path).resolve()
+    )
 
 
 def verify_audit_self_check(

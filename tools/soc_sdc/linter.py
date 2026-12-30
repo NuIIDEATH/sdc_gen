@@ -45,9 +45,9 @@ def _paths_overlap(p1: str, p2: str) -> bool:
         return a == b
     for prefix in ("cell:", "pin:", "port:", "top_cell:", "top_pin:"):
         if a.startswith(prefix):
-            a = a[len(prefix):].lstrip("/")
+            a = a[len(prefix) :].lstrip("/")
         if b.startswith(prefix):
-            b = b[len(prefix):].lstrip("/")
+            b = b[len(prefix) :].lstrip("/")
     if fnmatch.fnmatch(a, b) or fnmatch.fnmatch(b, a):
         return True
     sa = [s for s in a.split("/") if s]
@@ -74,7 +74,7 @@ def _strip_prefix_and_qualify(raw_obj: str, subsys_hier: str) -> str:
         return s.split(":", 1)[1].strip().lstrip("/")
     for pfx in ("cell:", "pin:"):
         if s.startswith(pfx):
-            rel = s[len(pfx):].strip().lstrip("/")
+            rel = s[len(pfx) :].strip().lstrip("/")
             return join_hier(subsys_hier, rel) if subsys_hier else rel
     return join_hier(subsys_hier, s) if subsys_hier else s.lstrip("/")
 
@@ -127,8 +127,7 @@ def _check_l05_exception_overlap(
 ) -> None:
     """SOC-L05: global non-hold set_false_path overlapping Layer 2 CDC / CLKEN MCP."""
     fp_rules = [
-        ex for ex in exceptions
-        if ex.ex_type == "FP" and "-hold" not in ex.value_or_sdc
+        ex for ex in exceptions if ex.ex_type == "FP" and "-hold" not in ex.value_or_sdc
     ]
     if not fp_rules:
         return
@@ -138,15 +137,25 @@ def _check_l05_exception_overlap(
         if lk.kind == "CLKEN":
             for pat in lk.peer_clk_or_pattern.split(";"):
                 if pat.strip():
-                    full = join_hier(lk.subsys_hier, pat.strip()) if lk.subsys_hier else pat.strip()
+                    full = (
+                        join_hier(lk.subsys_hier, pat.strip())
+                        if lk.subsys_hier
+                        else pat.strip()
+                    )
                     l2_targets.append((lk.link_id, lk.mode_scope, full))
     for cr in cdc_rules:
         if cr.target_pattern.strip():
-            full = join_hier(cr.subsys_hier, cr.target_pattern.strip()) if cr.subsys_hier else cr.target_pattern.strip()
+            full = (
+                join_hier(cr.subsys_hier, cr.target_pattern.strip())
+                if cr.subsys_hier
+                else cr.target_pattern.strip()
+            )
             l2_targets.append((cr.rule_id, cr.mode_scope, full))
 
     for ex in fp_rules:
-        fp_objs = [o.strip() for o in (ex.from_obj, ex.through_obj, ex.to_obj) if o.strip()]
+        fp_objs = [
+            o.strip() for o in (ex.from_obj, ex.through_obj, ex.to_obj) if o.strip()
+        ]
         if not fp_objs:
             continue
         for tid, tmode, tpat in l2_targets:
@@ -168,7 +177,9 @@ def _check_l05_exception_overlap(
                     break
 
 
-def _check_l06_missing_links(links: list[LinkSpec], crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]) -> None:
+def _check_l06_missing_links(
+    links: list[LinkSpec], crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]
+) -> None:
     """SOC-L06: verify 4_Links references exist in CRG manifest."""
     if crg_mf is None:
         return
@@ -202,21 +213,38 @@ def _check_l07_owner_reason(
     for lk in links:
         if not lk.owner.strip() or not lk.reason.strip():
             issues.append(
-                LintIssue("SOC-L07", "WARN", f"4_Links '{lk.link_id}' missing Owner or Reason", lk.link_id)
+                LintIssue(
+                    "SOC-L07",
+                    "WARN",
+                    f"4_Links '{lk.link_id}' missing Owner or Reason",
+                    lk.link_id,
+                )
             )
     for cr in cdc_rules:
         if not cr.owner.strip() or not cr.reason.strip():
             issues.append(
-                LintIssue("SOC-L07", "WARN", f"6_CDC '{cr.rule_id}' missing Owner or Reason", cr.rule_id)
+                LintIssue(
+                    "SOC-L07",
+                    "WARN",
+                    f"6_CDC '{cr.rule_id}' missing Owner or Reason",
+                    cr.rule_id,
+                )
             )
     for ex in exceptions:
         if not ex.owner.strip() or not ex.reason.strip():
             issues.append(
-                LintIssue("SOC-L07", "WARN", f"7_Exceptions '{ex.ex_id}' missing Owner or Reason", ex.ex_id)
+                LintIssue(
+                    "SOC-L07",
+                    "WARN",
+                    f"7_Exceptions '{ex.ex_id}' missing Owner or Reason",
+                    ex.ex_id,
+                )
             )
 
 
-def _check_l09_voltage_domains(spec: SocSdcSpec, crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]) -> None:
+def _check_l09_voltage_domains(
+    spec: SocSdcSpec, crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]
+) -> None:
     """SOC-L09: warn on sync crossings across different voltage_mv (scalar or StitchedSoc sub_modes)."""
     if crg_mf is None:
         return
@@ -268,13 +296,21 @@ def _check_l09_voltage_domains(spec: SocSdcSpec, crg_mf: UpstreamCrgManifest | N
                 )
 
 
-def _check_l11_split_domain_info(crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]) -> None:
+def _check_l11_split_domain_info(
+    crg_mf: UpstreamCrgManifest | None, issues: list[LintIssue]
+) -> None:
     """SOC-L11: INFO marker for legitimate same-root split-domain internal CDC."""
     if crg_mf is None:
         return
     for cid in crg_mf.crg_instances:
         for port, hw in crg_mf.hw_req_inputs.items():
-            if hw.crg_id == cid and hw.src_clk and hw.dst_clk and hw.src_clk == hw.dst_clk and len(hw.dst_domains) >= 1:
+            if (
+                hw.crg_id == cid
+                and hw.src_clk
+                and hw.dst_clk
+                and hw.src_clk == hw.dst_clk
+                and len(hw.dst_domains) >= 1
+            ):
                 issues.append(
                     LintIssue(
                         "SOC-L11",
@@ -306,7 +342,9 @@ def _check_l12_expand_crg_to_crg(
         is_expand = (
             "EXPAND" in lk.kind.upper()
             or (lk.peer_clk_or_pattern in crg_inst_ids and lk.crg_inst in crg_inst_ids)
-            or (lk.crg_signal in expand_ports and lk.peer_clk_or_pattern in crg_inst_ids)
+            or (
+                lk.crg_signal in expand_ports and lk.peer_clk_or_pattern in crg_inst_ids
+            )
         )
         if is_expand:
             issues.append(
@@ -319,7 +357,9 @@ def _check_l12_expand_crg_to_crg(
             )
 
 
-def _check_l14_raw_and_external(spec: SocSdcSpec, extra_files: list[str], issues: list[LintIssue]) -> None:
+def _check_l14_raw_and_external(
+    spec: SocSdcSpec, extra_files: list[str], issues: list[LintIssue]
+) -> None:
     """SOC-L14: block current_instance or # FIXME_REVIEW in DIRECT RAW_IP or external exceptions."""
     base_dir = spec.source_path.parent if spec.source_path else Path.cwd()
     paths_to_check: list[tuple[str, Path]] = []
@@ -406,7 +446,9 @@ def run_static_lint(
 ) -> list[LintIssue]:
     """Run SOC-L01..SOC-L15 and apply --strict escalation."""
     issues: list[LintIssue] = list(existing_issues or [])
-    all_links, all_cdcs, all_exs, all_raw_files = _collect_all_rules(spec, active_scopes)
+    all_links, all_cdcs, all_exs, all_raw_files = _collect_all_rules(
+        spec, active_scopes
+    )
     _check_l05_exception_overlap(all_links, all_cdcs, all_exs, issues)
     _check_l06_missing_links(all_links, crg_manifest, issues)
     _check_l07_owner_reason(all_links, all_cdcs, all_exs, issues)

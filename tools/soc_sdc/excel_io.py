@@ -12,10 +12,10 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from .model import (
+    DEFAULT_DFT_PINMUX_MAP,
     BoundaryBudgetSpec,
     CdcRuleSpec,
     ClockGroupRuleSpec,
-    DEFAULT_DFT_PINMUX_MAP,
     ExceptionSpec,
     InstanceSpec,
     LinkSpec,
@@ -98,11 +98,17 @@ def _style_header(ws: Any, row_idx: int, headers: list[str]) -> None:
         cell.fill = _HDR_FILL
         cell.font = _HDR_FONT
         cell.alignment = Alignment(horizontal="center", vertical="center")
-        ws.column_dimensions[get_column_letter(col_idx)].width = max(16, min(42, len(text) + 6))
+        ws.column_dimensions[get_column_letter(col_idx)].width = max(
+            16, min(42, len(text) + 6)
+        )
 
 
-def _add_dv(ws: Any, col_letter: str, choices: list[str], start_row: int = 2, end_row: int = 200) -> None:
-    dv = DataValidation(type="list", formula1='"' + ",".join(choices) + '"', allow_blank=True)
+def _add_dv(
+    ws: Any, col_letter: str, choices: list[str], start_row: int = 2, end_row: int = 200
+) -> None:
+    dv = DataValidation(
+        type="list", formula1='"' + ",".join(choices) + '"', allow_blank=True
+    )
     ws.add_data_validation(dv)
     dv.add(f"{col_letter}{start_row}:{col_letter}{end_row}")
 
@@ -120,12 +126,24 @@ def write_template_excel(path: Path, scope: str = "CHIP_TOP") -> Path:
     ws1.title = "1_Overview"
     _style_header(ws1, 1, ["Key", "Value", "Description"])
     kv_rows = [
-        ("chip_name", "demo_soc" if scope_u == "CHIP_TOP" else "demo_subsys", "Chip or subsystem name"),
+        (
+            "chip_name",
+            "demo_soc" if scope_u == "CHIP_TOP" else "demo_subsys",
+            "Chip or subsystem name",
+        ),
         ("scope", scope_u, "CHIP_TOP or SUBSYS"),
-        ("top_module", "demo_soc_top" if scope_u == "CHIP_TOP" else "demo_subsys_top", "RTL top module name"),
+        (
+            "top_module",
+            "demo_soc_top" if scope_u == "CHIP_TOP" else "demo_subsys_top",
+            "RTL top module name",
+        ),
         ("cdc_default_max_delay", 20.0, "Layer 1 async default max delay (ns)"),
         ("cdc_sync_margin", 0.8, "Default synchronizer margin factor"),
-        ("cuts_file", "cuts.yaml" if scope_u == "CHIP_TOP" else "", "Optional external cuts.yaml path"),
+        (
+            "cuts_file",
+            "cuts.yaml" if scope_u == "CHIP_TOP" else "",
+            "Optional external cuts.yaml path",
+        ),
         ("dft_no_scan_en", "FALSE", "TRUE strips # @dft_scan_en case lines"),
         (
             "dft_pinmux_mode_map",
@@ -133,10 +151,22 @@ def write_template_excel(path: Path, scope: str = "CHIP_TOP") -> Path:
             "CRG DFT mode -> Pinmux dft_modes mapping",
         ),
         ("dft_emit_basic_clks", "FALSE", "TRUE emits isolated dft/basic_clks_<m>.sdc"),
-        ("scan_clk_port", "scan_clk", "Top scan clock port when dft_emit_basic_clks=TRUE"),
+        (
+            "scan_clk_port",
+            "scan_clk",
+            "Top scan clock port when dft_emit_basic_clks=TRUE",
+        ),
         ("scan_clk_period_ns", 20.0, "Simple dft_scan_clk period (ns)"),
-        ("atspeed_use_func_clks", "TRUE", "Include func root clocks in atspeed_capture/mbist basic_clks"),
-        ("strip_internal_anchors", "TRUE", "Strip # @crg_* anchor comments from final SDC"),
+        (
+            "atspeed_use_func_clks",
+            "TRUE",
+            "Include func root clocks in atspeed_capture/mbist basic_clks",
+        ),
+        (
+            "strip_internal_anchors",
+            "TRUE",
+            "Strip # @crg_* anchor comments from final SDC",
+        ),
     ]
     for r_idx, (k, v, desc) in enumerate(kv_rows, 2):
         ws1.cell(row=r_idx, column=1, value=k)
@@ -148,13 +178,21 @@ def write_template_excel(path: Path, scope: str = "CHIP_TOP") -> Path:
     sec_cell.font = _SEC_FONT
     sec_cell.fill = _SEC_FILL
     mm_hdr_row = sec_row + 1
-    _style_header(ws1, mm_hdr_row, ["Chip_Mode", "CRG_Mode", "Pinmux_Scenario", "Active", "Description"])
+    _style_header(
+        ws1,
+        mm_hdr_row,
+        ["Chip_Mode", "CRG_Mode", "Pinmux_Scenario", "Active", "Description"],
+    )
     ws1.cell(row=mm_hdr_row + 1, column=1, value="DEFAULT")
     ws1.cell(row=mm_hdr_row + 1, column=2, value="default")
-    ws1.cell(row=mm_hdr_row + 1, column=3, value="FUNC_BASE" if scope_u == "CHIP_TOP" else "")
+    ws1.cell(
+        row=mm_hdr_row + 1, column=3, value="FUNC_BASE" if scope_u == "CHIP_TOP" else ""
+    )
     ws1.cell(row=mm_hdr_row + 1, column=4, value="TRUE")
     ws1.cell(row=mm_hdr_row + 1, column=5, value="Default functional mode")
-    _add_dv(ws1, "D", ["TRUE", "FALSE"], start_row=mm_hdr_row + 1, end_row=mm_hdr_row + 50)
+    _add_dv(
+        ws1, "D", ["TRUE", "FALSE"], start_row=mm_hdr_row + 1, end_row=mm_hdr_row + 50
+    )
     ws1.freeze_panes = "A2"
 
     # Sheet 2: 2_Instances
@@ -174,7 +212,9 @@ def write_template_excel(path: Path, scope: str = "CHIP_TOP") -> Path:
             "Notes",
         ],
     )
-    _add_dv(ws2, "B", ["CRG", "PINMUX", "SUBSYS", "HARD_MACRO", "RAW_IP", "EXT_DFT_SDC"])
+    _add_dv(
+        ws2, "B", ["CRG", "PINMUX", "SUBSYS", "HARD_MACRO", "RAW_IP", "EXT_DFT_SDC"]
+    )
     _add_dv(ws2, "F", ["MANIFEST", "HIER_VAR", "DIRECT"])
     _add_dv(ws2, "H", ["rtl", "ilm", "etm"])
     ws2.freeze_panes = "A2"
@@ -446,7 +486,9 @@ def parse_excel(path: Path) -> SocSdcSpec:
             duty_v = _cell_float_opt(_get_cell(row, 5))
             period_ns = 10.0 if per_v is None else per_v
             if period_ns <= 0.0:
-                raise ValueError(f"{path}: 3_Macro_Clocks '{clk_n}' Period_ns must be > 0 (got {period_ns})")
+                raise ValueError(
+                    f"{path}: 3_Macro_Clocks '{clk_n}' Period_ns must be > 0 (got {period_ns})"
+                )
             macro_clocks.append(
                 MacroClockSpec(
                     clk_name=clk_n,
@@ -532,7 +574,9 @@ def parse_excel(path: Path) -> SocSdcSpec:
         if rtype == "INCLUDE":
             inc_path = (path.parent / ref_val).resolve()
             included_files.append(str(inc_path))
-            cdc_rules.extend(parse_cdc_rules_yaml(inc_path, origin="top", subsys_hier=""))
+            cdc_rules.extend(
+                parse_cdc_rules_yaml(inc_path, origin="top", subsys_hier="")
+            )
             continue
         margin_v = _cell_float_opt(_get_cell(row, 9))
         bus_v = _cell_float_opt(_get_cell(row, 10))
@@ -562,7 +606,9 @@ def parse_excel(path: Path) -> SocSdcSpec:
         if ex_type == "FILE":
             ex_path = (path.parent / val_or_sdc).resolve()
             included_files.append(str(ex_path))
-            parsed_exs, _raw = parse_exceptions_sdc(ex_path, origin="top", subsys_hier="")
+            parsed_exs, _raw = parse_exceptions_sdc(
+                ex_path, origin="top", subsys_hier=""
+            )
             exceptions.extend(parsed_exs)
             continue
         exceptions.append(

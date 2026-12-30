@@ -3,7 +3,7 @@ set _p_axi_ptr [get_pins -quiet -filter "${FILTER_SYNC_IN}" "${INST_HIER}*gray_s
 if {[${SIZEOF} $_p_axi_ptr] > 0} {
     set_max_delay ${T_MIN} ${OPT_MAX_DELAY} -from [get_clocks ${SRC_CLK}] -to $_p_axi_ptr
 }
-set _p_axi_bus [get_cells -quiet -hier -filter "${FILTER_SEQ}" "${INST_HIER}*axi_fifo*mem*"]
+set _p_axi_bus [get_cells -quiet -hier -filter "${FULL_NAME_ATTR} =~ ${INST_HIER}*axi_fifo*mem* && ${FILTER_SEQ}"]
 if {[${SIZEOF} $_p_axi_bus] > 0} {
     set_max_delay ${T_BUS} ${OPT_MAX_DELAY} -from [get_clocks ${SRC_CLK}] -to $_p_axi_bus
 }

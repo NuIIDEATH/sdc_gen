@@ -7,16 +7,51 @@ from typing import Any
 
 import openpyxl
 import yaml
-
 from soc_sdc.excel_io import write_template_excel
 from soc_sdc.model import DFT_MODES, DIALECTS, SubsysHandoff
 from soc_sdc.upstream import dump_subsys_handoff
 
 MODES_SPEC: dict[str, dict[str, Any]] = {
-    "LP": {"osc": 41.6667, "pll_sys": 5.0, "pll_cpu": 4.0, "pll_npu": 6.0, "clken_ratio": 2, "v_top": 750, "v_cpu": 700, "v_npu": 680},
-    "MID": {"osc": 41.6667, "pll_sys": 3.3333, "pll_cpu": 2.5, "pll_npu": 4.0, "clken_ratio": 2, "v_top": 800, "v_cpu": 800, "v_npu": 750},
-    "NOM": {"osc": 41.6667, "pll_sys": 2.5, "pll_cpu": 1.6667, "pll_npu": 2.5, "clken_ratio": 4, "v_top": 850, "v_cpu": 850, "v_npu": 850},
-    "TURBO": {"osc": 41.6667, "pll_sys": 2.0, "pll_cpu": 1.0, "pll_npu": 1.6667, "clken_ratio": 4, "v_top": 900, "v_cpu": 950, "v_npu": 900},
+    "LP": {
+        "osc": 41.6667,
+        "pll_sys": 5.0,
+        "pll_cpu": 4.0,
+        "pll_npu": 6.0,
+        "clken_ratio": 2,
+        "v_top": 750,
+        "v_cpu": 700,
+        "v_npu": 680,
+    },
+    "MID": {
+        "osc": 41.6667,
+        "pll_sys": 3.3333,
+        "pll_cpu": 2.5,
+        "pll_npu": 4.0,
+        "clken_ratio": 2,
+        "v_top": 800,
+        "v_cpu": 800,
+        "v_npu": 750,
+    },
+    "NOM": {
+        "osc": 41.6667,
+        "pll_sys": 2.5,
+        "pll_cpu": 1.6667,
+        "pll_npu": 2.5,
+        "clken_ratio": 4,
+        "v_top": 850,
+        "v_cpu": 850,
+        "v_npu": 850,
+    },
+    "TURBO": {
+        "osc": 41.6667,
+        "pll_sys": 2.0,
+        "pll_cpu": 1.0,
+        "pll_npu": 1.6667,
+        "clken_ratio": 4,
+        "v_top": 900,
+        "v_cpu": 950,
+        "v_npu": 900,
+    },
 }
 
 
@@ -29,7 +64,11 @@ def _render_crg_core_sdc(mode_name: str, cfg: dict[str, Any], dialect: str) -> s
     sync_in = (
         "DIRECTION == IN && !IS_CLOCK"
         if dialect == "vivado"
-        else ("direction == in && is_clock == false" if dialect == "cadence" else "pin_direction == in && is_clock_pin == false")
+        else (
+            "direction == in && is_clock == false"
+            if dialect == "cadence"
+            else "pin_direction == in && is_clock_pin == false"
+        )
     )
     sizeof = "llength" if dialect == "vivado" else "sizeof_collection"
 
@@ -41,17 +80,17 @@ def _render_crg_core_sdc(mode_name: str, cfg: dict[str, Any], dialect: str) -> s
             "# @crg_preamble_end",
             "",
             "# @crg_ext_root_begin clk_ext_ref",
-            f'create_clock -name clk_ext_ref -period 25.0000 -waveform {{0.0000 12.5000}} [get_pins "${{_crg_hp}}u_top_crg/clk_ext_ref"]',
+            'create_clock -name clk_ext_ref -period 25.0000 -waveform {0.0000 12.5000} [get_pins "${_crg_hp}u_top_crg/clk_ext_ref"]',
             "# @crg_ext_root_end",
             "",
             "# @crg_shared_root_begin osc_24m",
-            f'create_clock -name osc_24m -period {osc_p:.4f} -waveform {{0.0000 {osc_p/2:.4f}}} [get_pins [list "${{_crg_hp}}u_top_crg/osc_24m" "${{_crg_hp}}u_aon_crg/osc_24m" "${{_crg_hp}}u_npu_sub/u_npu_crg/osc_24m"]]',
+            f'create_clock -name osc_24m -period {osc_p:.4f} -waveform {{0.0000 {osc_p / 2:.4f}}} [get_pins [list "${{_crg_hp}}u_top_crg/osc_24m" "${{_crg_hp}}u_aon_crg/osc_24m" "${{_crg_hp}}u_npu_sub/u_npu_crg/osc_24m"]]',
             "# @crg_shared_root_end",
             "",
             "# @crg_inst_begin top u_top_crg",
             'set_case_analysis 0 [get_pins "${_crg_hp}u_top_crg/dft_scan_mode"]',
-            f'create_clock -name pll_sys -period {sys_p:.4f} -waveform {{0.0000 {sys_p/2:.4f}}} [get_pins "${{_crg_hp}}u_top_crg/pll_sys"]',
-            f'create_generated_clock -name clk_axi_fab -source [get_pins "${{_crg_hp}}u_top_crg/pll_sys"] -master_clock [get_clocks pll_sys] -divide_by 2 -add [get_pins "${{_crg_hp}}u_top_crg/u_clk_tree/u_clk_axi_fab/clk_out"]',
+            f'create_clock -name pll_sys -period {sys_p:.4f} -waveform {{0.0000 {sys_p / 2:.4f}}} [get_pins "${{_crg_hp}}u_top_crg/pll_sys"]',
+            'create_generated_clock -name clk_axi_fab -source [get_pins "${_crg_hp}u_top_crg/pll_sys"] -master_clock [get_clocks pll_sys] -divide_by 2 -add [get_pins "${_crg_hp}u_top_crg/u_clk_tree/u_clk_axi_fab/clk_out"]',
             "# 5. Layer 2 Internal Synchronizer & Shadow Bus Delays (top)",
             f'set _sync_cell [get_pins -quiet -filter "{sync_in}" "${{_crg_hp}}u_top_crg/u_clk_tree/u_sync_top/d_async"]',
             f"if {{[{sizeof} $_sync_cell] > 0}} {{",
@@ -68,7 +107,7 @@ def _render_crg_core_sdc(mode_name: str, cfg: dict[str, Any], dialect: str) -> s
             "",
             "# @crg_inst_begin peri u_peri_crg",
             'set_case_analysis 0 [get_pins "${_crg_hp}u_peri_crg/dft_scan_mode"]',
-            f'create_generated_clock -name peri_clk_spi0 -source [get_pins "${{_crg_hp}}u_top_crg/pll_sys"] -master_clock [get_clocks pll_sys] -divide_by 4 -add [get_pins "${{_crg_hp}}u_peri_crg/u_clk_tree/u_spi0/clk_out"]',
+            'create_generated_clock -name peri_clk_spi0 -source [get_pins "${_crg_hp}u_top_crg/pll_sys"] -master_clock [get_clocks pll_sys] -divide_by 4 -add [get_pins "${_crg_hp}u_peri_crg/u_clk_tree/u_spi0/clk_out"]',
             "# @crg_inst_end peri",
             "",
             "# @crg_inst_begin cpu u_cpu_sub/u_cluster0/u_cpu_crg",
@@ -76,14 +115,14 @@ def _render_crg_core_sdc(mode_name: str, cfg: dict[str, Any], dialect: str) -> s
             "# @crg_ext_root_begin clk_cpu_aux",
             'create_clock -name clk_cpu_aux -period 10.0000 -waveform {0.0000 5.0000} [get_pins "${_crg_hp}u_cpu_sub/u_cluster0/u_cpu_crg/clk_cpu_aux"]',
             "# @crg_ext_root_end",
-            f'create_clock -name cpu_pll_cpu -period {cpu_p:.4f} -waveform {{0.0000 {cpu_p/2:.4f}}} [get_pins "${{_crg_hp}}u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu"]',
-            f'create_generated_clock -name cpu_clk_dbg -source [get_pins "${{_crg_hp}}u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu"] -master_clock [get_clocks cpu_pll_cpu] -divide_by 2 -add [get_pins "${{_crg_hp}}u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_dbg/clk_out"]',
+            f'create_clock -name cpu_pll_cpu -period {cpu_p:.4f} -waveform {{0.0000 {cpu_p / 2:.4f}}} [get_pins "${{_crg_hp}}u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu"]',
+            'create_generated_clock -name cpu_clk_dbg -source [get_pins "${_crg_hp}u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu"] -master_clock [get_clocks cpu_pll_cpu] -divide_by 2 -add [get_pins "${_crg_hp}u_cpu_sub/u_cluster0/u_cpu_crg/u_clk_tree/u_dbg/clk_out"]',
             "# @crg_inst_end cpu",
             "",
             "# @crg_inst_begin npu u_npu_sub/u_npu_crg",
             'set_case_analysis 0 [get_pins "${_crg_hp}u_npu_sub/u_npu_crg/dft_scan_mode"]',
-            f'create_clock -name npu_pll_npu -period {npu_p:.4f} -waveform {{0.0000 {npu_p/2:.4f}}} [get_pins "${{_crg_hp}}u_npu_sub/u_npu_crg/pll_npu"]',
-            f'create_generated_clock -name npu_clk_npu_bus -source [get_pins "${{_crg_hp}}u_npu_sub/u_npu_crg/pll_npu"] -master_clock [get_clocks npu_pll_npu] -divide_by 2 -add [get_pins "${{_crg_hp}}u_npu_sub/u_npu_crg/u_clk_tree/u_bus/clk_out"]',
+            f'create_clock -name npu_pll_npu -period {npu_p:.4f} -waveform {{0.0000 {npu_p / 2:.4f}}} [get_pins "${{_crg_hp}}u_npu_sub/u_npu_crg/pll_npu"]',
+            'create_generated_clock -name npu_clk_npu_bus -source [get_pins "${_crg_hp}u_npu_sub/u_npu_crg/pll_npu"] -master_clock [get_clocks npu_pll_npu] -divide_by 2 -add [get_pins "${_crg_hp}u_npu_sub/u_npu_crg/u_clk_tree/u_bus/clk_out"]',
             "# @crg_inst_end npu",
             "",
             "# @crg_hw_req_cross_begin top npu hw_req_npu_to_top",
@@ -122,7 +161,9 @@ def _render_crg_dft_sdc(dft_mode: str) -> str:
     )
 
 
-def _make_view_snapshot(name: str, cfg: dict[str, Any], *, is_default: bool = False) -> dict[str, Any]:
+def _make_view_snapshot(
+    name: str, cfg: dict[str, Any], *, is_default: bool = False
+) -> dict[str, Any]:
     osc_p = cfg["osc"]
     sys_p = cfg["pll_sys"]
     cpu_p = cfg["pll_cpu"]
@@ -142,11 +183,44 @@ def _make_view_snapshot(name: str, cfg: dict[str, Any], *, is_default: bool = Fa
             "npu_clk_npu_bus": npu_p * 2.0,
         },
         "clock_sources": {
-            "osc_24m": {"scope": "crg_pin", "targets": [{"kind": "pin", "path": "u_top_crg/osc_24m", "crg_id": "top"}]},
-            "osc_32k": {"scope": "crg_pin", "targets": [{"kind": "pin", "path": "u_aon_crg/osc_32k", "crg_id": "aon"}]},
-            "pll_sys": {"scope": "crg_pin", "targets": [{"kind": "pin", "path": "u_top_crg/pll_sys", "crg_id": "top"}]},
-            "cpu_pll_cpu": {"scope": "crg_pin", "targets": [{"kind": "pin", "path": "u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu", "crg_id": "cpu"}]},
-            "npu_pll_npu": {"scope": "crg_pin", "targets": [{"kind": "pin", "path": "u_npu_sub/u_npu_crg/pll_npu", "crg_id": "npu"}]},
+            "osc_24m": {
+                "scope": "crg_pin",
+                "targets": [
+                    {"kind": "pin", "path": "u_top_crg/osc_24m", "crg_id": "top"}
+                ],
+            },
+            "osc_32k": {
+                "scope": "crg_pin",
+                "targets": [
+                    {"kind": "pin", "path": "u_aon_crg/osc_32k", "crg_id": "aon"}
+                ],
+            },
+            "pll_sys": {
+                "scope": "crg_pin",
+                "targets": [
+                    {"kind": "pin", "path": "u_top_crg/pll_sys", "crg_id": "top"}
+                ],
+            },
+            "cpu_pll_cpu": {
+                "scope": "crg_pin",
+                "targets": [
+                    {
+                        "kind": "pin",
+                        "path": "u_cpu_sub/u_cluster0/u_cpu_crg/pll_cpu",
+                        "crg_id": "cpu",
+                    }
+                ],
+            },
+            "npu_pll_npu": {
+                "scope": "crg_pin",
+                "targets": [
+                    {
+                        "kind": "pin",
+                        "path": "u_npu_sub/u_npu_crg/pll_npu",
+                        "crg_id": "npu",
+                    }
+                ],
+            },
         },
         "output_clocks": {
             "clk_axi_fab": "clk_axi_fab",
@@ -241,12 +315,20 @@ def build_v2_fixture_workspace(
 
         modes_map: dict[str, Any] = {}
         def_core = mdir / "soc_full_default_core.sdc"
-        def_core.write_text(_render_crg_core_sdc("NOM", MODES_SPEC["NOM"], d), encoding="utf-8")
-        modes_map["default"] = {"core": f"{d}/modes/{def_core.name}", "standalone": f"{d}/modes/unused.sdc"}
+        def_core.write_text(
+            _render_crg_core_sdc("NOM", MODES_SPEC["NOM"], d), encoding="utf-8"
+        )
+        modes_map["default"] = {
+            "core": f"{d}/modes/{def_core.name}",
+            "standalone": f"{d}/modes/unused.sdc",
+        }
         for mname, mcfg in MODES_SPEC.items():
             cpath = mdir / f"soc_full_mode_{mname.lower()}_core.sdc"
             cpath.write_text(_render_crg_core_sdc(mname, mcfg, d), encoding="utf-8")
-            modes_map[mname] = {"core": f"{d}/modes/{cpath.name}", "standalone": f"{d}/modes/unused.sdc"}
+            modes_map[mname] = {
+                "core": f"{d}/modes/{cpath.name}",
+                "standalone": f"{d}/modes/unused.sdc",
+            }
 
         dft_map: dict[str, str] = {}
         for dm in DFT_MODES:
@@ -257,7 +339,14 @@ def build_v2_fixture_workspace(
         dialects_manifest[d] = {"modes": modes_map, "dft_modes": dft_map}
 
     npu_drives = (
-        [{"dst_crg": "top", "src_signal": "npu_clk_export", "dst_signal": "npu_ret_clk", "is_shared_root": False}]
+        [
+            {
+                "dst_crg": "top",
+                "src_signal": "npu_clk_export",
+                "dst_signal": "npu_ret_clk",
+                "is_shared_root": False,
+            }
+        ]
         if include_npu_reverse_clk
         else []
     )
@@ -272,16 +361,61 @@ def build_v2_fixture_workspace(
             "sdc": {
                 "hier_prefix_var": "CRG_HIER_PREFIX",
                 "blk_hier_prefix_var": "CRG_BLK_HIER_PREFIX",
-                "subst_vars": {"hier_prefix": "_crg_hp", "blk_hier_prefix": "_crg_blk_hp"},
+                "subst_vars": {
+                    "hier_prefix": "_crg_hp",
+                    "blk_hier_prefix": "_crg_blk_hp",
+                },
                 "dialects": dialects_manifest,
             }
         },
         "crg_instances": {
-            "top": {"rel_hier": "u_top_crg", "module_name": "top_crg", "crg_role": "top", "subsys_name": "soc", "all_clocks": ["pll_sys", "clk_axi_fab"], "drives_clocks": [{"dst_crg": "peri", "src_signal": "pll_sys", "dst_signal": "sys_in", "is_shared_root": False}]},
-            "aon": {"rel_hier": "u_aon_crg", "module_name": "aon_crg", "crg_role": "aon", "subsys_name": "aon", "all_clocks": ["osc_32k"], "drives_clocks": []},
-            "peri": {"rel_hier": "u_peri_crg", "module_name": "peri_crg", "crg_role": "sub", "subsys_name": "peri", "all_clocks": ["peri_clk_spi0"], "drives_clocks": []},
-            "cpu": {"rel_hier": "u_cpu_sub/u_cluster0/u_cpu_crg", "module_name": "cpu_crg", "crg_role": "sub", "subsys_name": "cpu", "all_clocks": ["cpu_pll_cpu", "cpu_clk_dbg", "clk_cpu_aux"], "drives_clocks": []},
-            "npu": {"rel_hier": "u_npu_sub/u_npu_crg", "module_name": "npu_crg", "crg_role": "sub", "subsys_name": "npu", "all_clocks": ["npu_pll_npu", "npu_clk_npu_bus"], "drives_clocks": npu_drives},
+            "top": {
+                "rel_hier": "u_top_crg",
+                "module_name": "top_crg",
+                "crg_role": "top",
+                "subsys_name": "soc",
+                "all_clocks": ["pll_sys", "clk_axi_fab"],
+                "drives_clocks": [
+                    {
+                        "dst_crg": "peri",
+                        "src_signal": "pll_sys",
+                        "dst_signal": "sys_in",
+                        "is_shared_root": False,
+                    }
+                ],
+            },
+            "aon": {
+                "rel_hier": "u_aon_crg",
+                "module_name": "aon_crg",
+                "crg_role": "aon",
+                "subsys_name": "aon",
+                "all_clocks": ["osc_32k"],
+                "drives_clocks": [],
+            },
+            "peri": {
+                "rel_hier": "u_peri_crg",
+                "module_name": "peri_crg",
+                "crg_role": "sub",
+                "subsys_name": "peri",
+                "all_clocks": ["peri_clk_spi0"],
+                "drives_clocks": [],
+            },
+            "cpu": {
+                "rel_hier": "u_cpu_sub/u_cluster0/u_cpu_crg",
+                "module_name": "cpu_crg",
+                "crg_role": "sub",
+                "subsys_name": "cpu",
+                "all_clocks": ["cpu_pll_cpu", "cpu_clk_dbg", "clk_cpu_aux"],
+                "drives_clocks": [],
+            },
+            "npu": {
+                "rel_hier": "u_npu_sub/u_npu_crg",
+                "module_name": "npu_crg",
+                "crg_role": "sub",
+                "subsys_name": "npu",
+                "all_clocks": ["npu_pll_npu", "npu_clk_npu_bus"],
+                "drives_clocks": npu_drives,
+            },
         },
         "clock_inputs": [{"port": "osc_24m", "duty_cycle": 50.0}],
         "clock_outputs": [],
@@ -337,14 +471,28 @@ def build_v2_fixture_workspace(
             },
         ],
         "reset_inputs": [
-            {"port": "por_rst_n", "src_type": "POR", "active_low": True, "owner_when_integrated": "parent"},
-            {"port": "npu_local_rst_n", "src_type": "LOCAL", "active_low": True, "owner_when_integrated": "crg"},
+            {
+                "port": "por_rst_n",
+                "src_type": "POR",
+                "active_low": True,
+                "owner_when_integrated": "parent",
+            },
+            {
+                "port": "npu_local_rst_n",
+                "src_type": "LOCAL",
+                "active_low": True,
+                "owner_when_integrated": "crg",
+            },
         ],
-        "default_view": _make_view_snapshot("default", MODES_SPEC["NOM"], is_default=True),
+        "default_view": _make_view_snapshot(
+            "default", MODES_SPEC["NOM"], is_default=True
+        ),
         "modes": [_make_view_snapshot(mn, mc) for mn, mc in MODES_SPEC.items()],
     }
     crg_mf_path = crg_dir / "soc_full_sdc_manifest.yaml"
-    crg_mf_path.write_text(yaml.safe_dump(crg_manifest, sort_keys=False), encoding="utf-8")
+    crg_mf_path.write_text(
+        yaml.safe_dump(crg_manifest, sort_keys=False), encoding="utf-8"
+    )
 
     # 2. Build Pinmux v1.3 artifacts
     (pmx_dir / "sdc" / "scenarios").mkdir(parents=True, exist_ok=True)
@@ -368,7 +516,9 @@ def build_v2_fixture_workspace(
         "# @pinmux_epilogue\nunset -nocomplain _pmx_hp _pmx_padring\n",
         encoding="utf-8",
     )
-    (pmx_dir / "sdc" / "scenarios" / "func_spi_boot.sdc").write_text(pmx_base, encoding="utf-8")
+    (pmx_dir / "sdc" / "scenarios" / "func_spi_boot.sdc").write_text(
+        pmx_base, encoding="utf-8"
+    )
     (pmx_dir / "sdc" / "dft_modes" / "scan.sdc").write_text(
         "# @pinmux_preamble_begin\nset _pmx_hp {}\nset _pmx_padring u_padring\n# @pinmux_preamble_end\n"
         'set_case_analysis 1 [get_pins "${_pmx_hp}${_pmx_padring}/dft_mode"]\n'
@@ -383,7 +533,10 @@ def build_v2_fixture_workspace(
             "sdc": {
                 "hier_prefix_var": "PINMUX_HIER_PREFIX",
                 "padring_inst_var": "PINMUX_PADRING_INST",
-                "subst_vars": {"hier_prefix": "_pmx_hp", "padring_inst": "_pmx_padring"},
+                "subst_vars": {
+                    "hier_prefix": "_pmx_hp",
+                    "padring_inst": "_pmx_padring",
+                },
                 "func_base": "sdc/func_base.sdc",
                 "exceptions": "sdc/exceptions.sdc",
                 "scenarios": {"func_spi_boot": "sdc/scenarios/func_spi_boot.sdc"},
@@ -393,22 +546,52 @@ def build_v2_fixture_workspace(
         "scenario_selections": {
             "func_spi_boot": {
                 "pads": {
-                    "PAD_SPI0_SCLK": {"signal": "SPI0_SCLK", "func_idx": 1, "dir": "O", "is_clock": True, "owner_ip": "spi0"},
-                    "PAD_SPI0_MISO_A": {"signal": "SPI0_MISO", "func_idx": 1, "dir": "I", "is_clock": False, "owner_ip": "spi0"},
-                    "PAD_SPI0_MISO_B": {"signal": "SPI0_MISO", "func_idx": 2, "dir": "I", "is_clock": False, "owner_ip": "spi0"},
-                    "PAD_GPIO0": {"signal": "GPIO0", "func_idx": 0, "dir": "IO", "is_clock": False, "owner_ip": "gpio"},
+                    "PAD_SPI0_SCLK": {
+                        "signal": "SPI0_SCLK",
+                        "func_idx": 1,
+                        "dir": "O",
+                        "is_clock": True,
+                        "owner_ip": "spi0",
+                    },
+                    "PAD_SPI0_MISO_A": {
+                        "signal": "SPI0_MISO",
+                        "func_idx": 1,
+                        "dir": "I",
+                        "is_clock": False,
+                        "owner_ip": "spi0",
+                    },
+                    "PAD_SPI0_MISO_B": {
+                        "signal": "SPI0_MISO",
+                        "func_idx": 2,
+                        "dir": "I",
+                        "is_clock": False,
+                        "owner_ip": "spi0",
+                    },
+                    "PAD_GPIO0": {
+                        "signal": "GPIO0",
+                        "func_idx": 0,
+                        "dir": "IO",
+                        "is_clock": False,
+                        "owner_ip": "gpio",
+                    },
                 },
                 "in_muxes": {
                     "SPI0_MISO": "PAD_SPI0_MISO_B",
                 },
             }
         },
-        "signal_to_pads": {"SPI0_SCLK": ["PAD_SPI0_SCLK"], "SPI0_MISO": ["PAD_SPI0_MISO_A", "PAD_SPI0_MISO_B"], "GPIO0": ["PAD_GPIO0"]},
+        "signal_to_pads": {
+            "SPI0_SCLK": ["PAD_SPI0_SCLK"],
+            "SPI0_MISO": ["PAD_SPI0_MISO_A", "PAD_SPI0_MISO_B"],
+            "GPIO0": ["PAD_GPIO0"],
+        },
         "clock_pins": [],
         "analog_connections": [],
     }
     pmx_mf_path = pmx_dir / "manifest" / "pinmux_manifest.yaml"
-    pmx_mf_path.write_text(yaml.safe_dump(pmx_manifest, sort_keys=False), encoding="utf-8")
+    pmx_mf_path.write_text(
+        yaml.safe_dump(pmx_manifest, sort_keys=False), encoding="utf-8"
+    )
 
     # 3. Build nested subsystem handoffs: cpu_sub -> core0, npu_sub
     core0_ho = SubsysHandoff(
@@ -554,12 +737,62 @@ def build_v2_fixture_workspace(
     # 2_Instances
     ws2 = wb["2_Instances"]
     inst_rows = [
-        ["top_crg_wrap", "CRG", "", "", "crg_out/soc_full_sdc_manifest.yaml", "MANIFEST", "", "", ""],
-        ["pinmux", "PINMUX", "u_pinmux", "", "pinmux_out/manifest/pinmux_manifest.yaml", "MANIFEST", "", "", ""],
-        ["cpu_sub", "SUBSYS", "u_cpu_sub", "", "handoffs/cpu_sub_handoff.yaml", "MANIFEST", "", "rtl", ""],
-        ["npu_sub", "SUBSYS", "u_npu_sub", "", "handoffs/npu_sub_handoff.yaml", "MANIFEST", "", "rtl", ""],
+        [
+            "top_crg_wrap",
+            "CRG",
+            "",
+            "",
+            "crg_out/soc_full_sdc_manifest.yaml",
+            "MANIFEST",
+            "",
+            "",
+            "",
+        ],
+        [
+            "pinmux",
+            "PINMUX",
+            "u_pinmux",
+            "",
+            "pinmux_out/manifest/pinmux_manifest.yaml",
+            "MANIFEST",
+            "",
+            "",
+            "",
+        ],
+        [
+            "cpu_sub",
+            "SUBSYS",
+            "u_cpu_sub",
+            "",
+            "handoffs/cpu_sub_handoff.yaml",
+            "MANIFEST",
+            "",
+            "rtl",
+            "",
+        ],
+        [
+            "npu_sub",
+            "SUBSYS",
+            "u_npu_sub",
+            "",
+            "handoffs/npu_sub_handoff.yaml",
+            "MANIFEST",
+            "",
+            "rtl",
+            "",
+        ],
         ["ddr_phy", "HARD_MACRO", "u_ddr_phy", "", "", "", "", "", "DDR PHY macro"],
-        ["eth_mac", "RAW_IP", "u_peri_sub/u_eth_mac", "", "ip_sdc/eth_mac.sdc", "DIRECT", "", "", ""],
+        [
+            "eth_mac",
+            "RAW_IP",
+            "u_peri_sub/u_eth_mac",
+            "",
+            "ip_sdc/eth_mac.sdc",
+            "DIRECT",
+            "",
+            "",
+            "",
+        ],
     ]
     for r_idx, row in enumerate(inst_rows, 2):
         for c_idx, val in enumerate(row, 1):
@@ -568,7 +801,18 @@ def build_v2_fixture_workspace(
     # 3_Macro_Clocks
     ws3 = wb["3_Macro_Clocks"]
     mc_rows = [
-        ["ddr_dfi_clk", "ddr_phy", "PIN", "dfi_clk_out", 4.0, 50.0, "dom_ddr_dfi", "ALL", "ALL", "DDR PHY DFI clock"],
+        [
+            "ddr_dfi_clk",
+            "ddr_phy",
+            "PIN",
+            "dfi_clk_out",
+            4.0,
+            50.0,
+            "dom_ddr_dfi",
+            "ALL",
+            "ALL",
+            "DDR PHY DFI clock",
+        ],
         *(extra_macro_clocks or []),
     ]
     for r_idx, row in enumerate(mc_rows, 2):
@@ -578,8 +822,28 @@ def build_v2_fixture_workspace(
     # 4_Links
     ws4 = wb["4_Links"]
     link_rows = [
-        ["LNK_EXT_HW_VEC", "EXT_HW_REQ", "ALL", "INTERFACE", "top_crg_wrap", "hw_req_ext_phy_vec", "clk_axi_fab" if same_domain_ext_hw else "ddr_dfi_clk", "dave", "External DDR PHY vector hw_req"],
-        ["LNK_NPU_TO_TOP_FB", "EXT_HW_REQ", "ALL", "INTERFACE", "top_crg_wrap", "hw_req_npu_to_top", "ASYNC", "dave", "Fallback when npu_sub is ETM"],
+        [
+            "LNK_EXT_HW_VEC",
+            "EXT_HW_REQ",
+            "ALL",
+            "INTERFACE",
+            "top_crg_wrap",
+            "hw_req_ext_phy_vec",
+            "clk_axi_fab" if same_domain_ext_hw else "ddr_dfi_clk",
+            "dave",
+            "External DDR PHY vector hw_req",
+        ],
+        [
+            "LNK_NPU_TO_TOP_FB",
+            "EXT_HW_REQ",
+            "ALL",
+            "INTERFACE",
+            "top_crg_wrap",
+            "hw_req_npu_to_top",
+            "ASYNC",
+            "dave",
+            "Fallback when npu_sub is ETM",
+        ],
         *(extra_links or []),
     ]
     for r_idx, row in enumerate(link_rows, 2):
@@ -589,8 +853,36 @@ def build_v2_fixture_workspace(
     # 5_IO_Timing (CHIP_TOP PAD_INTERFACES)
     ws5 = wb["5_IO_Timing"]
     io_rows = [
-        ["IF_SPI0_MISO", "SPI0_MISO", "IN", "ALL", "SYS_SYNC", "peri_clk_spi0", "TRUE", 2.5, 0.5, "SPI0_SCLK", "", "", "SPI0 source-sync"],
-        ["IF_GPIO0", "GPIO0", "INOUT", "ALL", "ASYNC", "", "FALSE", None, None, "", "", "", "Async GPIO"],
+        [
+            "IF_SPI0_MISO",
+            "SPI0_MISO",
+            "IN",
+            "ALL",
+            "SYS_SYNC",
+            "peri_clk_spi0",
+            "TRUE",
+            2.5,
+            0.5,
+            "SPI0_SCLK",
+            "",
+            "",
+            "SPI0 source-sync",
+        ],
+        [
+            "IF_GPIO0",
+            "GPIO0",
+            "INOUT",
+            "ALL",
+            "ASYNC",
+            "",
+            "FALSE",
+            None,
+            None,
+            "",
+            "",
+            "",
+            "Async GPIO",
+        ],
     ]
     for r_idx, row in enumerate(io_rows, 2):
         for c_idx, val in enumerate(row, 1):
@@ -599,8 +891,36 @@ def build_v2_fixture_workspace(
     # 6_CDC
     ws6 = wb["6_CDC"]
     cdc_rows = [
-        ["CDC_GLOBAL_2FF", "GLOBAL", "ALL", "INTERNAL", "ANY", "ANY", "*SYNC2FF*", "", 2, 0.8, None, "dave", "Global 2-FF sync cells"],
-        ["CDC_AXI_FIFO", "BRIDGE", "ALL", "INTERFACE", "clk_axi_fab", "ddr_dfi_clk", "std_async_fifo", "u_ddr_ctrl/u_afifo", 2, 0.8, None, "dave", "AXI to DDR async FIFO"],
+        [
+            "CDC_GLOBAL_2FF",
+            "GLOBAL",
+            "ALL",
+            "INTERNAL",
+            "ANY",
+            "ANY",
+            "*SYNC2FF*",
+            "",
+            2,
+            0.8,
+            None,
+            "dave",
+            "Global 2-FF sync cells",
+        ],
+        [
+            "CDC_AXI_FIFO",
+            "BRIDGE",
+            "ALL",
+            "INTERFACE",
+            "clk_axi_fab",
+            "ddr_dfi_clk",
+            "std_async_fifo",
+            "u_ddr_ctrl/u_afifo",
+            2,
+            0.8,
+            None,
+            "dave",
+            "AXI to DDR async FIFO",
+        ],
         *(extra_cdc or []),
     ]
     for r_idx, row in enumerate(cdc_rows, 2):
@@ -610,7 +930,19 @@ def build_v2_fixture_workspace(
     # 7_Exceptions
     ws7 = wb["7_Exceptions"]
     ex_rows = [
-        ["EX_TOP_CSR", "FP", "ALL", "ALL", "INTERNAL", "cell:u_top_csr/static_cfg*", "", "", "", "dave", "Top static CSR"],
+        [
+            "EX_TOP_CSR",
+            "FP",
+            "ALL",
+            "ALL",
+            "INTERNAL",
+            "cell:u_top_csr/static_cfg*",
+            "",
+            "",
+            "",
+            "dave",
+            "Top static CSR",
+        ],
         *(extra_exceptions or []),
     ]
     for r_idx, row in enumerate(ex_rows, 2):

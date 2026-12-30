@@ -35,7 +35,9 @@ def sha256_file(path: Path) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _parse_crg_view(raw: dict[str, Any], default_name: str = "default") -> CrgViewSnapshot:
+def _parse_crg_view(
+    raw: dict[str, Any], default_name: str = "default"
+) -> CrgViewSnapshot:
     v_mv = raw.get("voltage_mv")
     sub_modes_raw = raw.get("sub_modes") or {}
     sub_modes: dict[str, dict[str, Any]] = {}
@@ -66,7 +68,11 @@ def _parse_crg_view(raw: dict[str, Any], default_name: str = "default") -> CrgVi
             str(d): [str(c) for c in (clist or [])]
             for d, clist in (raw.get("domains") or {}).items()
         },
-        exclusive_pairs=[dict(ep) for ep in (raw.get("exclusive_pairs") or []) if isinstance(ep, dict)],
+        exclusive_pairs=[
+            dict(ep)
+            for ep in (raw.get("exclusive_pairs") or [])
+            if isinstance(ep, dict)
+        ],
         explicit_async_pairs=[
             [str(x) for x in pair]
             for pair in (raw.get("explicit_async_pairs") or [])
@@ -91,9 +97,13 @@ def _parse_crg_view(raw: dict[str, Any], default_name: str = "default") -> CrgVi
             str(p): [str(c) for c in (clist or [])]
             for p, clist in (raw.get("hw_req_dst_clocks") or {}).items()
         },
-        external_boundary_clocks=[str(c) for c in (raw.get("external_boundary_clocks") or [])],
+        external_boundary_clocks=[
+            str(c) for c in (raw.get("external_boundary_clocks") or [])
+        ],
         shared_root_clocks=[
-            dict(sr) for sr in (raw.get("shared_root_clocks") or []) if isinstance(sr, dict)
+            dict(sr)
+            for sr in (raw.get("shared_root_clocks") or [])
+            if isinstance(sr, dict)
         ],
     )
 
@@ -114,7 +124,12 @@ def validate_crg_view_conservation(manifest_path: Path, view: CrgViewSnapshot) -
         rhs.update(clist)
 
     # Skip strict error only if upstream manifest omitted inst_clocks completely (legacy minimal fixture)
-    if not view.inst_clocks and not view.external_boundary_clocks and not view.shared_root_clocks and rhs:
+    if (
+        not view.inst_clocks
+        and not view.external_boundary_clocks
+        and not view.shared_root_clocks
+        and rhs
+    ):
         raise ValueError(
             f"{manifest_path} view '{view.name}': missing inst_clocks / external_boundary_clocks / shared_root_clocks"
         )
@@ -167,11 +182,15 @@ def load_crg_manifest(manifest_path: Path) -> UpstreamCrgManifest:
             crg_role=str(info.get("crg_role") or ""),
             subsys_name=str(info.get("subsys_name") or ""),
             all_clocks=[str(c) for c in (info.get("all_clocks") or [])],
-            drives_clocks=[dict(d) for d in (info.get("drives_clocks") or []) if isinstance(d, dict)],
+            drives_clocks=[
+                dict(d)
+                for d in (info.get("drives_clocks") or [])
+                if isinstance(d, dict)
+            ],
         )
 
     clken_outputs: dict[str, CrgClkenInfo] = {}
-    for item in (data.get("clken_outputs") or []):
+    for item in data.get("clken_outputs") or []:
         if not isinstance(item, dict):
             continue
         port = str(item.get("port") or "")
@@ -187,7 +206,7 @@ def load_crg_manifest(manifest_path: Path) -> UpstreamCrgManifest:
         )
 
     hw_req_inputs: dict[str, CrgHwReqInfo] = {}
-    for item in (data.get("hw_req_inputs") or []):
+    for item in data.get("hw_req_inputs") or []:
         if not isinstance(item, dict):
             continue
         port = str(item.get("port") or "")
@@ -211,7 +230,7 @@ def load_crg_manifest(manifest_path: Path) -> UpstreamCrgManifest:
         )
 
     reset_inputs: list[CrgResetInfo] = []
-    for item in (data.get("reset_inputs") or []):
+    for item in data.get("reset_inputs") or []:
         if not isinstance(item, dict):
             continue
         reset_inputs.append(
@@ -223,11 +242,13 @@ def load_crg_manifest(manifest_path: Path) -> UpstreamCrgManifest:
             )
         )
 
-    default_view = _parse_crg_view(data.get("default_view") or {}, default_name="default")
+    default_view = _parse_crg_view(
+        data.get("default_view") or {}, default_name="default"
+    )
     validate_crg_view_conservation(path, default_view)
 
     modes: dict[str, CrgViewSnapshot] = {}
-    for m_raw in (data.get("modes") or []):
+    for m_raw in data.get("modes") or []:
         if not isinstance(m_raw, dict):
             continue
         mv = _parse_crg_view(m_raw, default_name="mode")
@@ -246,8 +267,12 @@ def load_crg_manifest(manifest_path: Path) -> UpstreamCrgManifest:
         subst_vars=subst_vars,
         dialects=dialects,
         crg_instances=crg_instances,
-        clock_inputs=[dict(x) for x in (data.get("clock_inputs") or []) if isinstance(x, dict)],
-        clock_outputs=[dict(x) for x in (data.get("clock_outputs") or []) if isinstance(x, dict)],
+        clock_inputs=[
+            dict(x) for x in (data.get("clock_inputs") or []) if isinstance(x, dict)
+        ],
+        clock_outputs=[
+            dict(x) for x in (data.get("clock_outputs") or []) if isinstance(x, dict)
+        ],
         clken_outputs=clken_outputs,
         hw_req_inputs=hw_req_inputs,
         reset_inputs=reset_inputs,
@@ -315,15 +340,16 @@ def load_and_strip_crg_sdc(
                 skip_epilogue_unset = False
                 continue
             skip_epilogue_unset = False
-        rendered = (
-            line.replace(f"${{{hp_var}}}", crg_hp)
-            .replace(f"${{{blk_var}}}", blk_hp)
+        rendered = line.replace(f"${{{hp_var}}}", crg_hp).replace(
+            f"${{{blk_var}}}", blk_hp
         )
         out.append(rendered)
 
     joined = "\n".join(out)
     if re.search(r"\$\{_crg_", joined):
-        raise ValueError(f"{sdc_path}: residual ${{_crg_*}} variable left after static expansion")
+        raise ValueError(
+            f"{sdc_path}: residual ${{_crg_*}} variable left after static expansion"
+        )
     return out
 
 
@@ -375,15 +401,25 @@ def load_pinmux_manifest(manifest_path: Path) -> UpstreamPinmuxManifest:
         subst_vars=subst_vars,
         func_base=str(artifacts_sdc.get("func_base") or ""),
         exceptions=str(artifacts_sdc.get("exceptions") or ""),
-        scenarios={str(k): str(v) for k, v in (artifacts_sdc.get("scenarios") or {}).items()},
-        dft_modes={str(k): str(v) for k, v in (artifacts_sdc.get("dft_modes") or {}).items()},
+        scenarios={
+            str(k): str(v) for k, v in (artifacts_sdc.get("scenarios") or {}).items()
+        },
+        dft_modes={
+            str(k): str(v) for k, v in (artifacts_sdc.get("dft_modes") or {}).items()
+        },
         scenario_selections=sc_sels,
         signal_to_pads={
             str(k): [str(p) for p in (v or [])]
             for k, v in (data.get("signal_to_pads") or {}).items()
         },
-        clock_pins=[dict(x) for x in (data.get("clock_pins") or []) if isinstance(x, dict)],
-        analog_connections=[dict(x) for x in (data.get("analog_connections") or []) if isinstance(x, dict)],
+        clock_pins=[
+            dict(x) for x in (data.get("clock_pins") or []) if isinstance(x, dict)
+        ],
+        analog_connections=[
+            dict(x)
+            for x in (data.get("analog_connections") or [])
+            if isinstance(x, dict)
+        ],
     )
 
 
@@ -394,7 +430,9 @@ def _pinmux_out_root(manifest: UpstreamPinmuxManifest) -> Path:
     return manifest.manifest_path.parent
 
 
-def resolve_pinmux_sdc_path(manifest: UpstreamPinmuxManifest, rel_path: str) -> Path | None:
+def resolve_pinmux_sdc_path(
+    manifest: UpstreamPinmuxManifest, rel_path: str
+) -> Path | None:
     if not rel_path:
         return None
     p1 = (_pinmux_out_root(manifest) / rel_path).resolve()
@@ -455,15 +493,16 @@ def expand_pinmux_sdc(
                 continue
             skip_epilogue_unset = False
 
-        rendered = (
-            line.replace(f"${{{hp_var}}}", pmx_hp)
-            .replace(f"${{{pr_var}}}", padring_inst)
+        rendered = line.replace(f"${{{hp_var}}}", pmx_hp).replace(
+            f"${{{pr_var}}}", padring_inst
         )
         out.append(rendered)
 
     joined = "\n".join(out)
     if re.search(r"\$\{_pmx_", joined):
-        raise ValueError(f"{sdc_path}: residual ${{_pmx_*}} variable left after static expansion")
+        raise ValueError(
+            f"{sdc_path}: residual ${{_pmx_*}} variable left after static expansion"
+        )
     return out
 
 
@@ -515,9 +554,7 @@ def resolve_pinmux_signal(
 
     # 2. Logical signal match across active scenario pads
     matched_pads = [
-        pname
-        for pname, pinfo in sc_sel.pads.items()
-        if pinfo.signal == sig
+        pname for pname, pinfo in sc_sel.pads.items() if pinfo.signal == sig
     ]
 
     # 3. Disambiguate multi-source input mux via in_muxes
@@ -538,7 +575,11 @@ def resolve_pinmux_signal(
         )
 
     if not matched_pads:
-        return [], "UNMAPPED", f"signal '{sig}' is not mapped to any active pad in scenario '{scenario}'"
+        return (
+            [],
+            "UNMAPPED",
+            f"signal '{sig}' is not mapped to any active pad in scenario '{scenario}'",
+        )
 
     if len(matched_pads) > 1:
         return matched_pads, "MAPPED_BROADCAST", None
@@ -562,13 +603,25 @@ def load_subsys_handoff(path: Path) -> SubsysHandoff:
         subsys_name=str(data.get("subsys_name") or p.stem),
         top_module=str(data.get("top_module") or ""),
         spec_sha256=str(data.get("spec_sha256") or ""),
-        hard_macros=[dict(x) for x in (insts.get("hard_macros") or []) if isinstance(x, dict)],
+        hard_macros=[
+            dict(x) for x in (insts.get("hard_macros") or []) if isinstance(x, dict)
+        ],
         raw_ips=[dict(x) for x in (insts.get("raw_ips") or []) if isinstance(x, dict)],
-        child_subsystems=[dict(x) for x in (insts.get("child_subsystems") or []) if isinstance(x, dict)],
-        macro_clocks=[dict(x) for x in (data.get("macro_clocks") or []) if isinstance(x, dict)],
+        child_subsystems=[
+            dict(x)
+            for x in (insts.get("child_subsystems") or [])
+            if isinstance(x, dict)
+        ],
+        macro_clocks=[
+            dict(x) for x in (data.get("macro_clocks") or []) if isinstance(x, dict)
+        ],
         links=[dict(x) for x in (data.get("links") or []) if isinstance(x, dict)],
-        cdc_rules=[dict(x) for x in (data.get("cdc_rules") or []) if isinstance(x, dict)],
-        exceptions=[dict(x) for x in (data.get("exceptions") or []) if isinstance(x, dict)],
+        cdc_rules=[
+            dict(x) for x in (data.get("cdc_rules") or []) if isinstance(x, dict)
+        ],
+        exceptions=[
+            dict(x) for x in (data.get("exceptions") or []) if isinstance(x, dict)
+        ],
         source_path=p,
     )
 
@@ -591,5 +644,7 @@ def dump_subsys_handoff(handoff: SubsysHandoff, out_path: Path) -> Path:
         "exceptions": handoff.exceptions,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    out_path.write_text(
+        yaml.safe_dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8"
+    )
     return out_path

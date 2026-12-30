@@ -19,7 +19,6 @@ from .model import (
     SubsysHandoff,
     UpstreamCrgManifest,
     escape_tcl_brackets,
-    hier_prefix,
     is_within,
     join_hier,
     norm_hier,
@@ -44,7 +43,9 @@ class ActiveCutScope:
     partition_views: dict[str, str] = field(default_factory=dict)
     etm_partitions: list[str] = field(default_factory=list)
     etm_inst_ids: set[str] = field(default_factory=set)
-    hard_macros: list[tuple[str, str]] = field(default_factory=list)  # (inst_id, abs_hier)
+    hard_macros: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (inst_id, abs_hier)
     raw_ips: list[InstanceSpec] = field(default_factory=list)
     macro_clocks: list[MacroClockSpec] = field(default_factory=list)
     links: list[LinkSpec] = field(default_factory=list)
@@ -108,7 +109,9 @@ def _load_child_handoff(
             parent_id=node.inst_id,
         )
         if cho_file:
-            _load_child_handoff(child_node, resolved.parent / cho_file, visited_paths, issues)
+            _load_child_handoff(
+                child_node, resolved.parent / cho_file, visited_paths, issues
+            )
         node.children.append(child_node)
 
 
@@ -117,9 +120,7 @@ def build_hierarchy_tree(spec: SocSdcSpec) -> tuple[list[SubsysNode], list[LintI
     issues: list[LintIssue] = []
     base_dir = spec.source_path.parent if spec.source_path else Path.cwd()
     subsys_specs = {
-        inst.inst_id: inst
-        for inst in spec.instances
-        if inst.inst_type == "SUBSYS"
+        inst.inst_id: inst for inst in spec.instances if inst.inst_type == "SUBSYS"
     }
 
     nodes: dict[str, SubsysNode] = {}
@@ -128,7 +129,9 @@ def build_hierarchy_tree(spec: SocSdcSpec) -> tuple[list[SubsysNode], list[LintI
             inst_id=inst.inst_id,
             abs_hier=norm_hier(inst.hier_path),
             rel_hier=norm_hier(inst.hier_path),
-            default_cut=inst.default_cut if inst.default_cut in ("rtl", "ilm", "etm") else "rtl",
+            default_cut=inst.default_cut
+            if inst.default_cut in ("rtl", "ilm", "etm")
+            else "rtl",
             parent_id=inst.parent_inst.strip(),
         )
 
@@ -225,7 +228,9 @@ def build_hierarchy_tree(spec: SocSdcSpec) -> tuple[list[SubsysNode], list[LintI
                 parent_id=node.inst_id,
             )
             if cho_file:
-                _load_child_handoff(child_node, ho_path.parent / cho_file, {ho_path}, issues)
+                _load_child_handoff(
+                    child_node, ho_path.parent / cho_file, {ho_path}, issues
+                )
             node.children.append(child_node)
 
     return roots, issues
@@ -243,7 +248,9 @@ def _resolve_node_view(node: SubsysNode, cut_profile: CutProfile) -> str:
     return cut_profile.default_view
 
 
-def _handoff_macro_clock_to_spec(mc: dict[str, Any], node: SubsysNode) -> MacroClockSpec:
+def _handoff_macro_clock_to_spec(
+    mc: dict[str, Any], node: SubsysNode
+) -> MacroClockSpec:
     inst_id = str(mc.get("inst_id") or node.inst_id)
     abs_h = node.abs_hier
     if node.handoff is not None and inst_id != node.inst_id:
@@ -275,7 +282,9 @@ def _handoff_link_to_spec(lk: dict[str, Any], node: SubsysNode) -> LinkSpec:
         view_scope=str(lk.get("view_scope") or "INTERNAL").upper(),
         crg_inst=str(lk.get("crg_inst") or ""),
         crg_signal=str(lk.get("crg_signal") or ""),
-        peer_clk_or_pattern=str(lk.get("peer_pattern") or lk.get("peer_clk_or_pattern") or ""),
+        peer_clk_or_pattern=str(
+            lk.get("peer_pattern") or lk.get("peer_clk_or_pattern") or ""
+        ),
         owner=str(lk.get("owner") or ""),
         reason=str(lk.get("reason") or ""),
         origin=node.inst_id,
@@ -293,7 +302,9 @@ def _handoff_cdc_to_spec(rule: dict[str, Any], node: SubsysNode) -> CdcRuleSpec:
         view_scope=str(rule.get("view_scope") or "INTERNAL").upper(),
         src_clk=str(rule.get("src_clk") or "ANY"),
         dst_clk=str(rule.get("dst_clk") or "ANY"),
-        ref_or_template_or_file=str(rule.get("ref_or_template_or_file") or rule.get("template") or ""),
+        ref_or_template_or_file=str(
+            rule.get("ref_or_template_or_file") or rule.get("template") or ""
+        ),
         target_pattern=str(rule.get("target_pattern") or ""),
         stages=int(rule.get("stages") or 2),
         margin=None if margin_v is None else float(margin_v),
@@ -352,7 +363,8 @@ def collect_active_cut_scope(
                 for mc in ho.macro_clocks:
                     mspec = _handoff_macro_clock_to_spec(mc, node)
                     if mspec.cut_scope == "ETM_ONLY" or (
-                        mspec.cut_scope == "ALL" and mspec.target_type in ("PORT", "VIRTUAL")
+                        mspec.cut_scope == "ALL"
+                        and mspec.target_type in ("PORT", "VIRTUAL")
                     ):
                         scope.macro_clocks.append(mspec)
             # Stop recursing into ETM black box
@@ -362,20 +374,31 @@ def collect_active_cut_scope(
         if ho is not None:
             for hm in ho.hard_macros:
                 scope.hard_macros.append(
-                    (str(hm.get("inst_id") or ""), join_hier(node.abs_hier, str(hm.get("rel_hier") or "")))
+                    (
+                        str(hm.get("inst_id") or ""),
+                        join_hier(node.abs_hier, str(hm.get("rel_hier") or "")),
+                    )
                 )
             for rip in ho.raw_ips:
                 sdc_rel = str(rip.get("sdc_file") or "")
-                sdc_abs = str((ho.source_path.parent / sdc_rel).resolve()) if (ho.source_path and sdc_rel) else sdc_rel
+                sdc_abs = (
+                    str((ho.source_path.parent / sdc_rel).resolve())
+                    if (ho.source_path and sdc_rel)
+                    else sdc_rel
+                )
                 if sdc_abs:
                     scope.included_raw_files.append(sdc_abs)
                 scope.raw_ips.append(
                     InstanceSpec(
                         inst_id=str(rip.get("inst_id") or ""),
                         inst_type="RAW_IP",
-                        hier_path=join_hier(node.abs_hier, str(rip.get("rel_hier") or "")),
+                        hier_path=join_hier(
+                            node.abs_hier, str(rip.get("rel_hier") or "")
+                        ),
                         manifest_or_file=sdc_abs,
-                        integration_mode=str(rip.get("integration_mode") or "HIER_VAR").upper(),
+                        integration_mode=str(
+                            rip.get("integration_mode") or "HIER_VAR"
+                        ).upper(),
                         hier_var_name=str(rip.get("hier_var_name") or ""),
                     )
                 )
@@ -412,7 +435,11 @@ def collect_active_cut_scope(
         elif inst.inst_type == "RAW_IP":
             if any(is_within(inst.hier_path, ep) for ep in scope.etm_partitions):
                 continue
-            sdc_abs = str((base_dir / inst.manifest_or_file).resolve()) if inst.manifest_or_file else ""
+            sdc_abs = (
+                str((base_dir / inst.manifest_or_file).resolve())
+                if inst.manifest_or_file
+                else ""
+            )
             if sdc_abs:
                 scope.included_raw_files.append(sdc_abs)
             scope.raw_ips.append(
@@ -436,7 +463,13 @@ def collect_active_cut_scope(
         )
         if mc.cut_scope == "ETM_ONLY" and not is_etm_target:
             continue
-        if mc.cut_scope != "ETM_ONLY" and mc.target_type == "PIN" and target_inst and target_inst.inst_type != "SUBSYS" and is_etm_target:
+        if (
+            mc.cut_scope != "ETM_ONLY"
+            and mc.target_type == "PIN"
+            and target_inst
+            and target_inst.inst_type != "SUBSYS"
+            and is_etm_target
+        ):
             continue
         scope.macro_clocks.append(
             MacroClockSpec(
@@ -509,14 +542,19 @@ def _reemit_shared_root_cmd(
     if per is None:
         raise ValueError(f"Missing period_ns for shared_root_clock '{clk}'")
     period = float(per)
-    duty = float(sr["duty_cycle"]) if sr.get("duty_cycle") is not None else _lookup_duty_cycle(sr, clock_inputs)
+    duty = (
+        float(sr["duty_cycle"])
+        if sr.get("duty_cycle") is not None
+        else _lookup_duty_cycle(sr, clock_inputs)
+    )
     wf = f"{{0.0000 {period * duty / 100.0:.4f}}}"
 
     if len(surviving_pins) == 1:
         tgt = f'[get_pins "{escape_tcl_brackets(crg_hp + str(surviving_pins[0]["rel_pin"]))}"]'
     else:
         plist = " ".join(
-            f'"{escape_tcl_brackets(crg_hp + str(p["rel_pin"]))}"' for p in surviving_pins
+            f'"{escape_tcl_brackets(crg_hp + str(p["rel_pin"]))}"'
+            for p in surviving_pins
         )
         tgt = f"[get_pins [list {plist}]]"
 
@@ -568,7 +606,9 @@ def prune_and_split_crg_core_sdc(
 ) -> CrgPruneResult:
     """Step 3: Strict 4-anchor state machine with two-bucket split (Section 3 vs Section 7)."""
     res = CrgPruneResult()
-    shared_by_clk = {str(sr.get("clock")): sr for sr in view.shared_root_clocks if sr.get("clock")}
+    shared_by_clk = {
+        str(sr.get("clock")): sr for sr in view.shared_root_clocks if sr.get("clock")
+    }
 
     inst_cid: str | None = None
     in_ext_depth = 0
@@ -597,9 +637,13 @@ def prune_and_split_crg_core_sdc(
 
             if tag == "@crg_inst_end":
                 if inst_cid is None or (len(parts) >= 3 and parts[2] != inst_cid):
-                    raise ValueError(f"Unmatched @crg_inst_end: {s} (open={inst_cid!r})")
+                    raise ValueError(
+                        f"Unmatched @crg_inst_end: {s} (open={inst_cid!r})"
+                    )
                 if in_ext_depth > 0:
-                    raise ValueError(f"Unclosed @crg_ext_root inside @crg_inst {inst_cid}")
+                    raise ValueError(
+                        f"Unclosed @crg_ext_root inside @crg_inst {inst_cid}"
+                    )
                 if not strip_internal_anchors and inst_cid not in pruned_crgs:
                     res.crg_body_lines.append(raw)
                 inst_cid = None
@@ -609,7 +653,9 @@ def prune_and_split_crg_core_sdc(
 
             if tag == "@crg_ext_root_begin":
                 in_ext_depth += 1
-                if not strip_internal_anchors and (inst_cid is None or inst_cid not in pruned_crgs):
+                if not strip_internal_anchors and (
+                    inst_cid is None or inst_cid not in pruned_crgs
+                ):
                     res.crg_body_lines.append(raw)
                 continue
 
@@ -617,7 +663,9 @@ def prune_and_split_crg_core_sdc(
                 if in_ext_depth <= 0:
                     raise ValueError(f"Unmatched @crg_ext_root_end: {s}")
                 in_ext_depth -= 1
-                if not strip_internal_anchors and (inst_cid is None or inst_cid not in pruned_crgs):
+                if not strip_internal_anchors and (
+                    inst_cid is None or inst_cid not in pruned_crgs
+                ):
                     res.crg_body_lines.append(raw)
                 continue
 
@@ -634,13 +682,17 @@ def prune_and_split_crg_core_sdc(
                 clk = in_shared_clk
                 sr = shared_by_clk.get(clk)
                 pins = list(sr.get("pins") or []) if sr else []
-                any_pruned = any(str(p.get("crg_id") or "") in pruned_crgs for p in pins)
+                any_pruned = any(
+                    str(p.get("crg_id") or "") in pruned_crgs for p in pins
+                )
                 if not any_pruned:
                     res.crg_body_lines.extend(shared_buf)
                     if not strip_internal_anchors:
                         res.crg_body_lines.append(raw)
                 else:
-                    surviving = [p for p in pins if str(p.get("crg_id") or "") not in pruned_crgs]
+                    surviving = [
+                        p for p in pins if str(p.get("crg_id") or "") not in pruned_crgs
+                    ]
                     if surviving and sr is not None:
                         tkind = str(sr.get("target_kind") or "crg_pins")
                         if tkind != "crg_pins":
@@ -650,7 +702,9 @@ def prune_and_split_crg_core_sdc(
                             if not strip_internal_anchors:
                                 res.crg_body_lines.append(raw)
                         else:
-                            cmd = _reemit_shared_root_cmd(sr, surviving, crg_hp, view, clock_inputs)
+                            cmd = _reemit_shared_root_cmd(
+                                sr, surviving, crg_hp, view, clock_inputs
+                            )
                             res.crg_body_lines.append(
                                 f"# Re-emitted shared root clock '{clk}' for surviving pins after ETM pruning"
                             )
@@ -658,8 +712,12 @@ def prune_and_split_crg_core_sdc(
                             res.reemitted_shared_roots.append(
                                 {
                                     "clock": clk,
-                                    "surviving_pins": [p.get("rel_pin") for p in surviving],
-                                    "surviving_crgs": [p.get("crg_id") for p in surviving],
+                                    "surviving_pins": [
+                                        p.get("rel_pin") for p in surviving
+                                    ],
+                                    "surviving_crgs": [
+                                        p.get("crg_id") for p in surviving
+                                    ],
                                 }
                             )
                     else:
@@ -693,7 +751,11 @@ def prune_and_split_crg_core_sdc(
                 if cross_hdr is None:
                     raise ValueError(f"Unmatched @crg_hw_req_cross_end: {s}")
                 dst_c, src_c, _hw_port = cross_hdr
-                if dst_c not in pruned_crgs and src_c not in pruned_crgs and not strip_internal_anchors:
+                if (
+                    dst_c not in pruned_crgs
+                    and src_c not in pruned_crgs
+                    and not strip_internal_anchors
+                ):
                     res.crg_l2_cdc_lines.append(raw)
                 cross_hdr = None
                 continue
@@ -776,7 +838,11 @@ def prune_crg_dft_sdc(
                 out.append(raw)
             continue
         if s.startswith("# @crg_inst_end"):
-            if not strip_internal_anchors and inst_cid is not None and inst_cid not in pruned_crgs:
+            if (
+                not strip_internal_anchors
+                and inst_cid is not None
+                and inst_cid not in pruned_crgs
+            ):
                 out.append(raw)
             inst_cid = None
             continue
@@ -819,12 +885,15 @@ def check_etm_reverse_clocks(
                 return True
             if mc.rel_pin_or_port == src_sig:
                 return True
-            if mc.cut_scope == "ETM_ONLY" and (
-                mc.inst_id in etm_inst_ids
-                or any(is_within(mc.abs_hier, ep) for ep in etm_partitions)
+            if (
+                mc.cut_scope == "ETM_ONLY"
+                and (
+                    mc.inst_id in etm_inst_ids
+                    or any(is_within(mc.abs_hier, ep) for ep in etm_partitions)
+                )
+                and (mc.rel_pin_or_port.endswith(src_sig) or src_sig in mc.clk_name)
             ):
-                if mc.rel_pin_or_port.endswith(src_sig) or src_sig in mc.clk_name:
-                    return True
+                return True
         return False
 
     for cid in sorted(pruned_crgs):

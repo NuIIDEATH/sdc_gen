@@ -9,17 +9,19 @@ from pathlib import Path
 
 import openpyxl
 import yaml
-
-from examples.real_soc_sim.run_real_soc_sim import build_real_soc_simulation
 from soc_sdc.compiler import build_project
 from soc_sdc.domain_solver import ClockRelations, solve_surviving_clock_relations
 from soc_sdc.excel_io import parse_excel, write_template_excel
-from soc_sdc.model import CrgViewSnapshot, DFT_MODES, DIALECTS, SubsysHandoff
+from soc_sdc.model import DFT_MODES, DIALECTS, CrgViewSnapshot, SubsysHandoff
 from soc_sdc.upstream import dump_subsys_handoff
 from soc_sdc.verifier import verify_static_sdc
+
+from examples.real_soc_sim.run_real_soc_sim import build_real_soc_simulation
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
-UPSTREAM_ROOT = Path(__file__).resolve().parent.parent / "examples" / "real_soc_sim" / "upstream"
+UPSTREAM_ROOT = (
+    Path(__file__).resolve().parent.parent / "examples" / "real_soc_sim" / "upstream"
+)
 
 
 def test_property_clock_relations_exact_single_coverage_20_random_graphs() -> None:
@@ -54,7 +56,9 @@ def test_property_clock_relations_exact_single_coverage_20_random_graphs() -> No
             excl_pairs_spec.append(
                 {
                     "name": f"excl_{trial}_{e_idx}",
-                    "relation": rng.choice(["physically_exclusive", "logically_exclusive"]),
+                    "relation": rng.choice(
+                        ["physically_exclusive", "logically_exclusive"]
+                    ),
                     "branches": [[c] for c in chosen],
                 }
             )
@@ -117,16 +121,30 @@ def test_property_clock_relations_exact_single_coverage_20_random_graphs() -> No
         for a, b in combinations(solved.all_clocks, 2):
             pair = frozenset((a, b))
             if rel.is_exclusive_pair(a, b) or rel.is_same_clock_group(a, b):
-                assert ag_cov.get(pair, 0) == 0, f"trial {trial}: illegal async_group coverage on ({a}, {b})"
-                assert l1_cov.get(pair, 0) == 0, f"trial {trial}: illegal l1 coverage on ({a}, {b})"
+                assert ag_cov.get(pair, 0) == 0, (
+                    f"trial {trial}: illegal async_group coverage on ({a}, {b})"
+                )
+                assert l1_cov.get(pair, 0) == 0, (
+                    f"trial {trial}: illegal l1 coverage on ({a}, {b})"
+                )
             else:
-                assert ag_cov.get(pair, 0) == 1, f"trial {trial}: expected exact 1 async_group coverage for ({a}, {b}), got {ag_cov.get(pair, 0)}"
-                assert l1_cov.get(pair, 0) == 1, f"trial {trial}: expected exact 1 l1 coverage for ({a}, {b}), got {l1_cov.get(pair, 0)}"
+                assert ag_cov.get(pair, 0) == 1, (
+                    f"trial {trial}: expected exact 1 async_group coverage for ({a}, {b}), got {ag_cov.get(pair, 0)}"
+                )
+                assert l1_cov.get(pair, 0) == 1, (
+                    f"trial {trial}: expected exact 1 l1 coverage for ({a}, {b}), got {l1_cov.get(pair, 0)}"
+                )
 
 
 def test_strict_clock_existence_across_all_168_real_soc_sdcs(tmp_path: Path) -> None:
     """Verify EVERY SINGLE ONE of the 168 SDCs generated from live soc_crg + pinmux_gen with strict_clocks=True."""
-    if not (UPSTREAM_ROOT / "crg_out" / "soc_overview" / "sdc" / "soc_full_sdc_manifest.yaml").is_file():
+    if not (
+        UPSTREAM_ROOT
+        / "crg_out"
+        / "soc_overview"
+        / "sdc"
+        / "soc_full_sdc_manifest.yaml"
+    ).is_file():
         return
     results = build_real_soc_simulation(tmp_path / "sim", UPSTREAM_ROOT)
     out_dir = results["chip_top"].out_dir
@@ -137,7 +155,9 @@ def test_strict_clock_existence_across_all_168_real_soc_sdcs(tmp_path: Path) -> 
         assert vr.ok, f"Strict clock verification FAILED on {sdc_p}: {vr.errors}"
 
 
-def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(tmp_path: Path) -> None:
+def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(
+    tmp_path: Path,
+) -> None:
     """Industrial scale stress test: 12 CRGs, 96 clocks, 6 modes, 6 cuts, 96 CDC/Exception rules."""
     proj = tmp_path / "big_soc"
     crg_dir = proj / "crg"
@@ -194,7 +214,7 @@ def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(tmp_p
     dft_text = (
         "# @crg_preamble_begin\nset _crg_hp {}\nset _crg_blk_hp {}\n# @crg_preamble_end\n"
         + "\n".join(
-            f'# @crg_inst_begin sub{ci} {crg_instances[f"sub{ci}"]["rel_hier"]}\n'
+            f"# @crg_inst_begin sub{ci} {crg_instances[f'sub{ci}']['rel_hier']}\n"
             f'set_case_analysis 1 [get_pins "${{_crg_hp}}{crg_instances[f"sub{ci}"]["rel_hier"]}/dft_scan_mode"]\n'
             f"# @crg_inst_end sub{ci}"
             for ci in range(n_crgs)
@@ -256,8 +276,22 @@ def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(tmp_p
             SubsysHandoff(
                 subsys_name=f"sub{ci}",
                 exceptions=[
-                    {"ex_id": f"EX_S{ci}_INT", "type": "FP", "view_scope": "INTERNAL", "from_obj": f"cell:u_cfg{ci}/r*", "owner": "qa", "reason": "cfg"},
-                    {"ex_id": f"EX_S{ci}_IF", "type": "FP", "view_scope": "INTERFACE", "from_obj": f"cell:u_if{ci}/r*", "owner": "qa", "reason": "if"},
+                    {
+                        "ex_id": f"EX_S{ci}_INT",
+                        "type": "FP",
+                        "view_scope": "INTERNAL",
+                        "from_obj": f"cell:u_cfg{ci}/r*",
+                        "owner": "qa",
+                        "reason": "cfg",
+                    },
+                    {
+                        "ex_id": f"EX_S{ci}_IF",
+                        "type": "FP",
+                        "view_scope": "INTERFACE",
+                        "from_obj": f"cell:u_if{ci}/r*",
+                        "owner": "qa",
+                        "reason": "if",
+                    },
                 ],
             ),
             ho_dir / f"sub{ci}_handoff.yaml",
@@ -269,9 +303,18 @@ def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(tmp_p
                 "cuts": {
                     "all_rtl": {"default": "rtl"},
                     "all_etm": {"default": "etm"},
-                    "even_etm": {"default": "rtl", **{f"u_sub{i}": "etm" for i in range(2, n_crgs, 2)}},
-                    "odd_etm": {"default": "rtl", **{f"u_sub{i}": "etm" for i in range(1, n_crgs, 2)}},
-                    "half_ilm": {"default": "rtl", **{f"u_sub{i}": "ilm" for i in range(1, 6)}},
+                    "even_etm": {
+                        "default": "rtl",
+                        **{f"u_sub{i}": "etm" for i in range(2, n_crgs, 2)},
+                    },
+                    "odd_etm": {
+                        "default": "rtl",
+                        **{f"u_sub{i}": "etm" for i in range(1, n_crgs, 2)},
+                    },
+                    "half_ilm": {
+                        "default": "rtl",
+                        **{f"u_sub{i}": "ilm" for i in range(1, 6)},
+                    },
                     "only_sub1_rtl": {"default": "etm", "u_sub1": "rtl"},
                 }
             },
@@ -300,41 +343,129 @@ def test_large_scale_12crg_96clks_6modes_6cuts_performance_and_correctness(tmp_p
         ws1.cell(mm_hdr + idx, 3, "FUNC_BASE")
         ws1.cell(mm_hdr + idx, 4, "TRUE")
 
-    wb["2_Instances"].append(["big_crg", "CRG", "", "", "crg/big_sdc_manifest.yaml", "MANIFEST", "", "", ""])
+    wb["2_Instances"].append(
+        ["big_crg", "CRG", "", "", "crg/big_sdc_manifest.yaml", "MANIFEST", "", "", ""]
+    )
     for ci in range(1, n_crgs):
-        wb["2_Instances"].append([f"sub{ci}", "SUBSYS", f"u_sub{ci}", "", f"ho/sub{ci}_handoff.yaml", "MANIFEST", "", "rtl", ""])
+        wb["2_Instances"].append(
+            [
+                f"sub{ci}",
+                "SUBSYS",
+                f"u_sub{ci}",
+                "",
+                f"ho/sub{ci}_handoff.yaml",
+                "MANIFEST",
+                "",
+                "rtl",
+                "",
+            ]
+        )
 
     # Add 40 cross-subsystem CDC bridges (many will have clocks pruned in ETM cuts -> must auto-skip cleanly!)
     for ci in range(1, n_crgs):
-        wb["6_CDC"].append([f"CDC_B_{ci}", "BRIDGE", "ALL", "INTERFACE", "sub0_clk_1", f"sub{ci}_clk_1", "std_async_fifo", f"u_br_{ci}", 2, 0.8, None, "qa", "bridge"])
+        wb["6_CDC"].append(
+            [
+                f"CDC_B_{ci}",
+                "BRIDGE",
+                "ALL",
+                "INTERFACE",
+                "sub0_clk_1",
+                f"sub{ci}_clk_1",
+                "std_async_fifo",
+                f"u_br_{ci}",
+                2,
+                0.8,
+                None,
+                "qa",
+                "bridge",
+            ]
+        )
     wb.save(spec_p)
 
     t0 = time.monotonic()
     res = build_project(parse_excel(spec_p), tmp_path / "big_out", strict=True)
     elapsed = time.monotonic() - t0
 
-    assert not [i for i in res.lint_issues if i.severity == "ERROR"], [i.format_line() for i in res.lint_issues]
-    assert elapsed < 10.0, f"Build too slow on 12-CRG/96-clk/6-cut/6-mode SoC: {elapsed:.2f}s"
+    assert not [i for i in res.lint_issues if i.severity == "ERROR"], [
+        i.format_line() for i in res.lint_issues
+    ]
+    assert elapsed < 10.0, (
+        f"Build too slow on 12-CRG/96-clk/6-cut/6-mode SoC: {elapsed:.2f}s"
+    )
     assert len(res.cuts) == 6
     assert len(res.cuts["only_sub1_rtl"].pruned_crgs) == 10
 
     # Strict clock check on pruned cut (verifies all 10 pruned subsys CDC rules were skipped, zero dead get_clocks!)
-    only1_sdc = tmp_path / "big_out" / "synopsys" / "cuts" / "only_sub1_rtl" / "modes" / "func_turbo.sdc"
+    only1_sdc = (
+        tmp_path
+        / "big_out"
+        / "synopsys"
+        / "cuts"
+        / "only_sub1_rtl"
+        / "modes"
+        / "func_turbo.sdc"
+    )
     vr = verify_static_sdc(only1_sdc, strict_clocks=True)
     assert vr.ok, f"only_sub1_rtl failed strict clock check: {vr.errors}"
     assert "Skipped CDC 'CDC_B_2'" in only1_sdc.read_text(encoding="utf-8")
 
 
-def test_adversarial_cdc_unknown_clock_missing_raw_ip_and_derived_clk_same_pad(tmp_path: Path) -> None:
+def test_adversarial_cdc_unknown_clock_missing_raw_ip_and_derived_clk_same_pad(
+    tmp_path: Path,
+) -> None:
     proj = tmp_path / "adv"
     spec_p = build_v2_fixture_workspace(proj)
     wb = openpyxl.load_workbook(spec_p)
     # 1. CDC referencing nonexistent clock -> SOC-L10 ERROR
-    wb["6_CDC"].append(["CDC_TYPO_CLK", "BRIDGE", "ALL", "INTERFACE", "clk_axi_fab", "clk_does_not_exist", "std_async_fifo", "u_bad_br", 2, 0.8, None, "qa", "typo"])
+    wb["6_CDC"].append(
+        [
+            "CDC_TYPO_CLK",
+            "BRIDGE",
+            "ALL",
+            "INTERFACE",
+            "clk_axi_fab",
+            "clk_does_not_exist",
+            "std_async_fifo",
+            "u_bad_br",
+            2,
+            0.8,
+            None,
+            "qa",
+            "typo",
+        ]
+    )
     # 2. Missing RAW_IP file -> SOC-L08 ERROR
-    wb["2_Instances"].append(["missing_ip", "RAW_IP", "u_missing", "", "ip_sdc/no_such_file.sdc", "DIRECT", "", "", ""])
+    wb["2_Instances"].append(
+        [
+            "missing_ip",
+            "RAW_IP",
+            "u_missing",
+            "",
+            "ip_sdc/no_such_file.sdc",
+            "DIRECT",
+            "",
+            "",
+            "",
+        ]
+    )
     # 3. SYS_SYNC Signal_or_Pad resolves to SAME pad as Derived_Clk_Signal -> SOC-L04 ERROR
-    wb["5_IO_Timing"].append(["IF_SELF_DELAY", "SPI0_SCLK", "OUT", "ALL", "SYS_SYNC", "peri_clk_spi0", "FALSE", 1.0, 0.1, "SPI0_SCLK", "", "", "bad self delay"])
+    wb["5_IO_Timing"].append(
+        [
+            "IF_SELF_DELAY",
+            "SPI0_SCLK",
+            "OUT",
+            "ALL",
+            "SYS_SYNC",
+            "peri_clk_spi0",
+            "FALSE",
+            1.0,
+            0.1,
+            "SPI0_SCLK",
+            "",
+            "",
+            "bad self delay",
+        ]
+    )
     wb.save(spec_p)
 
     res = build_project(parse_excel(spec_p), tmp_path / "out_adv")
@@ -343,5 +474,13 @@ def test_adversarial_cdc_unknown_clock_missing_raw_ip_and_derived_clk_same_pad(t
     assert "SOC-L08" in err_codes
     assert "SOC-L04" in err_codes
     # And even with CDC_TYPO_CLK skipped, the emitted SDC still passes strict_clocks=True in tclsh!
-    sdc_p = tmp_path / "out_adv" / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    sdc_p = (
+        tmp_path
+        / "out_adv"
+        / "synopsys"
+        / "cuts"
+        / "all_rtl"
+        / "modes"
+        / "func_turbo.sdc"
+    )
     assert verify_static_sdc(sdc_p, strict_clocks=True).ok

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from soc_sdc.compiler import build_project
 from soc_sdc.excel_io import parse_excel
+
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
 
@@ -26,7 +27,10 @@ def test_zero_runtime_constructs_and_dialect_matrix(tmp_path: Path) -> None:
         (r"(?m)^\s*switch\s+", "switch "),
         (r"(?m)^\s*foreach\s+", "foreach "),
         (r"(?m)^\s*current_instance\b", "current_instance"),
-        (r"#\s*@crg_(?:inst|ext_root|shared_root|hw_req_cross)_begin\b", "@crg_*_begin"),
+        (
+            r"#\s*@crg_(?:inst|ext_root|shared_root|hw_req_cross)_begin\b",
+            "@crg_*_begin",
+        ),
     ]
     for p in all_sdcs:
         text = p.read_text(encoding="utf-8")
@@ -34,7 +38,9 @@ def test_zero_runtime_constructs_and_dialect_matrix(tmp_path: Path) -> None:
             assert not re.search(pat, text), f"Forbidden '{label}' found in {p}"
 
     # Synopsys assertions (PT/DC/FC/ICC2: pin_direction == in && is_clock_pin == false)
-    syn = (out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    syn = (
+        out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "set_clock_groups -asynchronous -allow_paths" in syn
     assert "-ignore_clock_latency" in syn
     assert "set_false_path -hold" in syn
@@ -45,7 +51,9 @@ def test_zero_runtime_constructs_and_dialect_matrix(tmp_path: Path) -> None:
     assert "[sizeof_collection " in syn
 
     # Cadence assertions (Genus/Tempus/Innovus Stylus: direction == in && is_clock == false)
-    cad = (out_dir / "cadence" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    cad = (
+        out_dir / "cadence" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "set_clock_groups -asynchronous -allow_paths" in cad
     assert "-ignore_clock_latency" in cad
     assert "set_false_path -hold" in cad
@@ -54,7 +62,9 @@ def test_zero_runtime_constructs_and_dialect_matrix(tmp_path: Path) -> None:
     assert "[sizeof_collection " in cad
 
     # Vivado assertions
-    viv = (out_dir / "vivado" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    viv = (
+        out_dir / "vivado" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "set_clock_groups -asynchronous -allow_paths" not in viv
     assert "-datapath_only" in viv
     assert "set_false_path -hold" not in viv

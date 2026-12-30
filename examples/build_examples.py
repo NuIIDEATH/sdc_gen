@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from soc_sdc.compiler import build_project
 from soc_sdc.excel_io import parse_excel
+
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
 

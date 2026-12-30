@@ -6,11 +6,11 @@ from pathlib import Path
 
 import openpyxl
 import yaml
-
 from soc_sdc.cli import main as cli_main
 from soc_sdc.compiler import build_project
 from soc_sdc.excel_io import parse_excel, write_template_excel
 from soc_sdc.model import DIALECTS
+
 from tests.fixtures_v2 import build_v2_fixture_workspace
 
 
@@ -32,8 +32,32 @@ def test_subsys_build_boundary_budgets_and_self_only_handoff(tmp_path: Path) -> 
     # Add a virtual clock in 5_IO_Timing + % math + explicit 0.0 Input_Min + ALL_OTHER
     ws5 = wb["5_IO_Timing"]
     rows5 = [
-        ["BB_IN_EX", "IN", "req_valid,req_data", "vclk_sub", "TRUE", "60%", "0.0", "", "", "ALL", "Explicit input"],
-        ["BB_OTHER", "IN", "ALL_OTHER", "vclk_sub", "TRUE", "50%", "0.1", "", "", "ALL", "All other inputs"],
+        [
+            "BB_IN_EX",
+            "IN",
+            "req_valid,req_data",
+            "vclk_sub",
+            "TRUE",
+            "60%",
+            "0.0",
+            "",
+            "",
+            "ALL",
+            "Explicit input",
+        ],
+        [
+            "BB_OTHER",
+            "IN",
+            "ALL_OTHER",
+            "vclk_sub",
+            "TRUE",
+            "50%",
+            "0.1",
+            "",
+            "",
+            "ALL",
+            "All other inputs",
+        ],
     ]
     for r_idx, row in enumerate(rows5, 2):
         for c_idx, val in enumerate(row, 1):
@@ -74,7 +98,9 @@ def test_subsys_build_boundary_budgets_and_self_only_handoff(tmp_path: Path) -> 
     assert len(ho["exceptions"]) == 1
 
     for d in DIALECTS:
-        sdc = (out_dir / d / "cuts" / "all_rtl" / "modes" / "func_default.sdc").read_text(encoding="utf-8")
+        sdc = (
+            out_dir / d / "cuts" / "all_rtl" / "modes" / "func_default.sdc"
+        ).read_text(encoding="utf-8")
         assert "create_clock -name vclk_sub -period 10.0000" in sdc
         assert "-max 6.0000" in sdc  # 60% of 10.0ns
         assert "-min 0.0000" in sdc  # 0.0 preserved
@@ -129,14 +155,71 @@ def test_text_rules_clock_groups_and_io_template(tmp_path: Path) -> None:
 
     wb = openpyxl.load_workbook(spec_p)
     ws5 = wb["5_IO_Timing"]
-    ws5.append(["IF_RGMII", "GPIO0", "IN", "ALL", "TEMPLATE", "clk_axi_fab", "TRUE", None, None, "", "rgmii_ddr", "", "RGMII template"])
+    ws5.append(
+        [
+            "IF_RGMII",
+            "GPIO0",
+            "IN",
+            "ALL",
+            "TEMPLATE",
+            "clk_axi_fab",
+            "TRUE",
+            None,
+            None,
+            "",
+            "rgmii_ddr",
+            "",
+            "RGMII template",
+        ]
+    )
     ws6 = wb["6_CDC"]
-    ws6.append(["INC_CDC", "INCLUDE", "ALL", "INTERFACE", "", "", "extra_cdc.yaml", "", None, None, None, "frank", "Include YAML"])
+    ws6.append(
+        [
+            "INC_CDC",
+            "INCLUDE",
+            "ALL",
+            "INTERFACE",
+            "",
+            "",
+            "extra_cdc.yaml",
+            "",
+            None,
+            None,
+            None,
+            "frank",
+            "Include YAML",
+        ]
+    )
     ws7 = wb["7_Exceptions"]
-    ws7.append(["INC_EX", "FILE", "ALL", "ALL", "INTERNAL", "", "", "", "exceptions/ext.sdc", "frank", "Include SDC"])
+    ws7.append(
+        [
+            "INC_EX",
+            "FILE",
+            "ALL",
+            "ALL",
+            "INTERNAL",
+            "",
+            "",
+            "",
+            "exceptions/ext.sdc",
+            "frank",
+            "Include SDC",
+        ]
+    )
     ws8 = wb["8_Clock_Groups"]
-    ws8.append(["CG_MERGE", "SYNC_MERGE", "ALL", "dom_pll_sys", "dom_ddr_dfi", "Merge DDR into sys"])
-    ws8.append(["CG_PHYS", "PHYS_EXCL", "ALL", "clk_axi_fab", "osc_32k", "Physical exclusion"])
+    ws8.append(
+        [
+            "CG_MERGE",
+            "SYNC_MERGE",
+            "ALL",
+            "dom_pll_sys",
+            "dom_ddr_dfi",
+            "Merge DDR into sys",
+        ]
+    )
+    ws8.append(
+        ["CG_PHYS", "PHYS_EXCL", "ALL", "clk_axi_fab", "osc_32k", "Physical exclusion"]
+    )
     wb.save(spec_p)
 
     spec = parse_excel(spec_p)
@@ -144,7 +227,9 @@ def test_text_rules_clock_groups_and_io_template(tmp_path: Path) -> None:
     res = build_project(spec, out_dir)
     assert not [i for i in res.lint_issues if i.severity == "ERROR"]
 
-    sdc = (out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    sdc = (
+        out_dir / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "CDC_YAML_DMUX" in sdc
     assert "EX_YAML_01" in sdc
     assert "u_ext_csr/cfg_q_reg*" in sdc
@@ -157,7 +242,16 @@ def test_cli_adhoc_ilm_cut_override(tmp_path: Path) -> None:
     spec_p = build_v2_fixture_workspace(proj)
     out_dir = tmp_path / "out"
     rc = cli_main(
-        ["build", str(spec_p), "-o", str(out_dir), "--cut-name", "adhoc_ilm", "--cut", "u_cpu_sub=ilm"]
+        [
+            "build",
+            str(spec_p),
+            "-o",
+            str(out_dir),
+            "--cut-name",
+            "adhoc_ilm",
+            "--cut",
+            "u_cpu_sub=ilm",
+        ]
     )
     assert rc == 0
 
@@ -165,7 +259,9 @@ def test_cli_adhoc_ilm_cut_override(tmp_path: Path) -> None:
     assert "adhoc_ilm" in mf["cuts"]
     assert mf["cuts"]["adhoc_ilm"]["partition_views"]["u_cpu_sub"] == "ilm"
 
-    sdc = (out_dir / "synopsys" / "cuts" / "adhoc_ilm" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    sdc = (
+        out_dir / "synopsys" / "cuts" / "adhoc_ilm" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "EX_CPU_SHELL" in sdc
     assert "EX_CORE0_INT" not in sdc
     assert "LNK_CORE0_CLKEN" not in sdc
@@ -177,29 +273,126 @@ def test_remaining_linter_rules_l01_l02_l03_l04_l07_l08_l12(tmp_path: Path) -> N
     wb = openpyxl.load_workbook(spec_p)
 
     # SOC-L01 duplicate clock name
-    wb["3_Macro_Clocks"].append(["pll_sys", "ddr_phy", "PIN", "dup_pin", 5.0, 50.0, "dom_dup", "ALL", "ALL", "dup"])
+    wb["3_Macro_Clocks"].append(
+        [
+            "pll_sys",
+            "ddr_phy",
+            "PIN",
+            "dup_pin",
+            5.0,
+            50.0,
+            "dom_dup",
+            "ALL",
+            "ALL",
+            "dup",
+        ]
+    )
     # SOC-L02 missing CRG mode & Pinmux scenario
     ws1 = wb["1_Overview"]
     ws1.append(["BAD_MODE", "NO_SUCH_CRG", "NO_SUCH_SCEN", "TRUE", "bad mode"])
     # SOC-L03 unmapped signal in pinmux scenario
-    wb["5_IO_Timing"].append(["IF_BAD_SIG", "MISSING_SIG", "IN", "ALL", "ASYNC", "", "FALSE", None, None, "", "", "", ""])
+    wb["5_IO_Timing"].append(
+        [
+            "IF_BAD_SIG",
+            "MISSING_SIG",
+            "IN",
+            "ALL",
+            "ASYNC",
+            "",
+            "FALSE",
+            None,
+            None,
+            "",
+            "",
+            "",
+            "",
+        ]
+    )
     # SOC-L04 derived clock referencing VIRTUAL macro clock
-    wb["3_Macro_Clocks"].append(["v_only_clk", "", "VIRTUAL", "", 10.0, 50.0, "dom_v", "ALL", "ALL", "virtual"])
-    wb["5_IO_Timing"].append(["IF_BAD_DRV", "GPIO0", "OUT", "ALL", "SYS_SYNC", "v_only_clk", "FALSE", 1.0, 0.1, "SPI0_SCLK", "", "", ""])
+    wb["3_Macro_Clocks"].append(
+        ["v_only_clk", "", "VIRTUAL", "", 10.0, 50.0, "dom_v", "ALL", "ALL", "virtual"]
+    )
+    wb["5_IO_Timing"].append(
+        [
+            "IF_BAD_DRV",
+            "GPIO0",
+            "OUT",
+            "ALL",
+            "SYS_SYNC",
+            "v_only_clk",
+            "FALSE",
+            1.0,
+            0.1,
+            "SPI0_SCLK",
+            "",
+            "",
+            "",
+        ]
+    )
     # SOC-L07 missing Owner/Reason
-    wb["7_Exceptions"].append(["EX_NO_OWNER", "FP", "ALL", "ALL", "INTERNAL", "cell:u_a/b*", "", "", "", "", ""])
+    wb["7_Exceptions"].append(
+        [
+            "EX_NO_OWNER",
+            "FP",
+            "ALL",
+            "ALL",
+            "INTERNAL",
+            "cell:u_a/b*",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ]
+    )
     # SOC-L08 unknown Parent_Inst
-    wb["2_Instances"].append(["orphan_sub", "SUBSYS", "u_orphan", "missing_parent", "", "MANIFEST", "", "rtl", ""])
+    wb["2_Instances"].append(
+        [
+            "orphan_sub",
+            "SUBSYS",
+            "u_orphan",
+            "missing_parent",
+            "",
+            "MANIFEST",
+            "",
+            "rtl",
+            "",
+        ]
+    )
     # SOC-L12 CRG-to-CRG EXPAND link
-    wb["2_Instances"].append(["aux_crg", "CRG", "u_aux_crg", "", "", "MANIFEST", "", "", ""])
-    wb["4_Links"].append(["LNK_BAD_EXP", "EXPAND_CLK", "ALL", "INTERFACE", "top_crg_wrap", "foo", "aux_crg", "zoe", "illegal"])
+    wb["2_Instances"].append(
+        ["aux_crg", "CRG", "u_aux_crg", "", "", "MANIFEST", "", "", ""]
+    )
+    wb["4_Links"].append(
+        [
+            "LNK_BAD_EXP",
+            "EXPAND_CLK",
+            "ALL",
+            "INTERFACE",
+            "top_crg_wrap",
+            "foo",
+            "aux_crg",
+            "zoe",
+            "illegal",
+        ]
+    )
 
     wb.save(spec_p)
     spec = parse_excel(spec_p)
     res = build_project(spec, tmp_path / "out", strict=True)
     codes = {i.code for i in res.lint_issues if i.severity == "ERROR"}
-    for expected in ("SOC-L01", "SOC-L02", "SOC-L03", "SOC-L04", "SOC-L07", "SOC-L08", "SOC-L12"):
-        assert expected in codes, f"Missing expected error {expected}; got {sorted(codes)}"
+    for expected in (
+        "SOC-L01",
+        "SOC-L02",
+        "SOC-L03",
+        "SOC-L04",
+        "SOC-L07",
+        "SOC-L08",
+        "SOC-L12",
+    ):
+        assert expected in codes, (
+            f"Missing expected error {expected}; got {sorted(codes)}"
+        )
 
 
 def test_review_fixes_regression(tmp_path: Path) -> None:
@@ -211,7 +404,10 @@ def test_review_fixes_regression(tmp_path: Path) -> None:
 
     # 1. raw_importer balanced bracket handling for bus indices [0]
     raw = tmp_path / "bus.sdc"
-    raw.write_text('set_false_path -from [get_pins "u_ctrl/sig[0]"] -to [get_cells u_dst/reg\\[*\\]]\n', encoding="utf-8")
+    raw.write_text(
+        'set_false_path -from [get_pins "u_ctrl/sig[0]"] -to [get_cells u_dst/reg\\[*\\]]\n',
+        encoding="utf-8",
+    )
     out_txt, _ = import_raw_sdc(raw, "u_sub/u_ip")
     assert r'"u_sub/u_ip/u_ctrl/sig\[0\]"' in out_txt
     assert '"u_sub/u_ip/u_dst/reg\\[*\\]"' in out_txt
@@ -249,11 +445,15 @@ def test_review_fixes_regression(tmp_path: Path) -> None:
             ],
         ),
     )
-    sc_rtl = collect_active_cut_scope(spec, [node], CutProfile(name="all_rtl", default_view="rtl", force_default=True))
+    sc_rtl = collect_active_cut_scope(
+        spec, [node], CutProfile(name="all_rtl", default_view="rtl", force_default=True)
+    )
     pll_mc = [m for m in sc_rtl.macro_clocks if m.clk_name == "pll_cpu_int"]
     assert len(pll_mc) == 1 and pll_mc[0].abs_hier == "u_cpu_sub/u_pll_cpu"
 
-    sc_etm = collect_active_cut_scope(spec, [node], CutProfile(name="all_etm", default_view="etm", force_default=True))
+    sc_etm = collect_active_cut_scope(
+        spec, [node], CutProfile(name="all_etm", default_view="etm", force_default=True)
+    )
     assert not [m for m in sc_etm.macro_clocks if m.clk_name == "pll_cpu_int"]
 
     # 4. Invalid bare-token FP (SOC-L10) does NOT emit bare 'set_false_path'
@@ -261,13 +461,27 @@ def test_review_fixes_regression(tmp_path: Path) -> None:
         build_v2_fixture_workspace(
             tmp_path / "proj_l10",
             extra_exceptions=[
-                ["EX_BARE_ONLY", "FP", "ALL", "ALL", "INTERNAL", "bad_bare_tok", "", "", "", "eve", "bad"]
+                [
+                    "EX_BARE_ONLY",
+                    "FP",
+                    "ALL",
+                    "ALL",
+                    "INTERNAL",
+                    "bad_bare_tok",
+                    "",
+                    "",
+                    "",
+                    "eve",
+                    "bad",
+                ]
             ],
         )
     )
     out_l10 = tmp_path / "out_l10"
     build_project(spec_l10, out_l10)
-    sdc_l10 = (out_l10 / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    sdc_l10 = (
+        out_l10 / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "# Skipped invalid FP exception 'EX_BARE_ONLY'" in sdc_l10
     assert "\nset_false_path\n" not in sdc_l10
 
@@ -279,26 +493,48 @@ def test_review_fixes_regression(tmp_path: Path) -> None:
     wb.save(spec_drv_p)
     out_drv = tmp_path / "out_drv"
     build_project(parse_excel(spec_drv_p), out_drv)
-    sdc_drv = (out_drv / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc").read_text(encoding="utf-8")
+    sdc_drv = (
+        out_drv / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_turbo.sdc"
+    ).read_text(encoding="utf-8")
     assert "set_input_delay -clock [get_clocks clk_io_IF_SPI0_MISO]" in sdc_drv
 
     # 6. SUBSYS ALL_OTHER excludes PORT clock
     sub_p = tmp_path / "sub_clk_excl.xlsx"
     write_template_excel(sub_p, scope="SUBSYS")
     wb_s = openpyxl.load_workbook(sub_p)
-    wb_s["3_Macro_Clocks"].append(["sub_in_clk", "", "PORT", "clk_i", 10.0, 50.0, "dom_sub", "ALL", "ALL", ""])
-    wb_s["5_IO_Timing"].append(["BB_ALL", "IN", "ALL_OTHER", "sub_in_clk", "FALSE", "50%", "0.1", "", "", "ALL", ""])
+    wb_s["3_Macro_Clocks"].append(
+        ["sub_in_clk", "", "PORT", "clk_i", 10.0, 50.0, "dom_sub", "ALL", "ALL", ""]
+    )
+    wb_s["5_IO_Timing"].append(
+        [
+            "BB_ALL",
+            "IN",
+            "ALL_OTHER",
+            "sub_in_clk",
+            "FALSE",
+            "50%",
+            "0.1",
+            "",
+            "",
+            "ALL",
+            "",
+        ]
+    )
     wb_s.save(sub_p)
     out_sub = tmp_path / "out_sub_excl"
     build_project(parse_excel(sub_p), out_sub)
-    sdc_sub = (out_sub / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_default.sdc").read_text(encoding="utf-8")
+    sdc_sub = (
+        out_sub / "synopsys" / "cuts" / "all_rtl" / "modes" / "func_default.sdc"
+    ).read_text(encoding="utf-8")
     assert "clk_i" in sdc_sub and "remove_from_collection [all_inputs]" in sdc_sub
 
     # 7. excel_io rejects Period_ns <= 0
     bad_per_p = tmp_path / "bad_per.xlsx"
     write_template_excel(bad_per_p, scope="SUBSYS")
     wb_b = openpyxl.load_workbook(bad_per_p)
-    wb_b["3_Macro_Clocks"].append(["zero_clk", "", "VIRTUAL", "", 0.0, 50.0, "dom_z", "ALL", "ALL", ""])
+    wb_b["3_Macro_Clocks"].append(
+        ["zero_clk", "", "VIRTUAL", "", 0.0, 50.0, "dom_z", "ALL", "ALL", ""]
+    )
     wb_b.save(bad_per_p)
     with pytest.raises(ValueError, match="Period_ns must be > 0"):
         parse_excel(bad_per_p)

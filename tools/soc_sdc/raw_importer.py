@@ -38,7 +38,7 @@ def _rewrite_get_calls_balanced(line: str, hp: str) -> str:
         if not m:
             out.append(line[pos:])
             break
-        out.append(line[pos:m.start()])
+        out.append(line[pos : m.start()])
         # Scan forward to matching ']' respecting quotes, braces, escapes, and nested [...]
         depth = 0
         in_quote = False
@@ -67,10 +67,10 @@ def _rewrite_get_calls_balanced(line: str, hp: str) -> str:
                             break
             i += 1
         if end_idx < 0:
-            out.append(line[m.start():])
+            out.append(line[m.start() :])
             break
-        head = line[m.start():m.end()]
-        body = line[m.end():end_idx]
+        head = line[m.start() : m.end()]
+        body = line[m.end() : end_idx]
         out.append(_prefix_get_body(head, body, hp))
         pos = end_idx + 1
     return "".join(out)
@@ -82,13 +82,99 @@ def _escape_unescaped_brackets(s: str) -> str:
     return s
 
 
+def _tokenize_tcl_args(s: str) -> list[str]:
+    """Tokenize Tcl command arguments respecting quotes, braces, nested [...], and escapes."""
+    tokens: list[str] = []
+    n = len(s)
+    i = 0
+    while i < n:
+        while i < n and s[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        start = i
+        ch = s[i]
+        if ch == '"':
+            i += 1
+            while i < n:
+                if s[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if s[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            tokens.append(s[start:i])
+        elif ch == "{":
+            depth = 1
+            i += 1
+            while i < n and depth > 0:
+                if s[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if s[i] == "{":
+                    depth += 1
+                elif s[i] == "}":
+                    depth -= 1
+                i += 1
+            tokens.append(s[start:i])
+        elif ch == "[":
+            depth = 1
+            in_q = False
+            b_depth = 0
+            i += 1
+            while i < n and depth > 0:
+                if s[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if s[i] == '"' and b_depth == 0:
+                    in_q = not in_q
+                elif not in_q:
+                    if s[i] == "{":
+                        b_depth += 1
+                    elif s[i] == "}" and b_depth > 0:
+                        b_depth -= 1
+                    elif b_depth == 0:
+                        if s[i] == "[":
+                            depth += 1
+                        elif s[i] == "]":
+                            depth -= 1
+                i += 1
+            tokens.append(s[start:i])
+        else:
+            while i < n and not s[i].isspace():
+                if s[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                i += 1
+            tokens.append(s[start:i])
+    return tokens
+
+
+def _prefix_path_token(tok: str, hp: str) -> str:
+    """Prefix a single Tcl path token (stripping quotes/braces and escaping bus brackets)."""
+    inner = tok
+    was_quoted = len(tok) >= 2 and tok[0] == '"' and tok[-1] == '"'
+    was_braced = len(tok) >= 2 and tok[0] == "{" and tok[-1] == "}"
+    if was_quoted or was_braced:
+        inner = tok[1:-1]
+    if inner.startswith(("$", "[", hp)) or inner == "*":
+        return tok
+    prefixed = _escape_unescaped_brackets(f"{hp}{inner.lstrip('/')}")
+    return f'"{prefixed}"'
+
+
 def _prefix_get_body(head: str, body: str, hp: str) -> str:
-    tokens = re.findall(r'"(?:\\.|[^"])*"|\{[^}]*\}|\S+', body)
+    tokens = _tokenize_tcl_args(body)
     new_tokens: list[str] = []
     skip_next = False
     for tok in tokens:
         if skip_next:
-            new_tokens.append(tok)
+            # Recurse into nested [get_* ...] passed to -of_objects
+            if tok.startswith("[") and tok.endswith("]"):
+                new_tokens.append(_rewrite_get_calls_balanced(tok, hp))
+            else:
+                new_tokens.append(tok)
             skip_next = False
             continue
         if tok.startswith("-"):
@@ -96,21 +182,16 @@ def _prefix_get_body(head: str, body: str, hp: str) -> str:
             if tok in ("-of_objects", "-filter"):
                 skip_next = True
             continue
-        inner = tok
-        was_quoted = len(tok) >= 2 and tok[0] == '"' and tok[-1] == '"'
-        was_braced = len(tok) >= 2 and tok[0] == "{" and tok[-1] == "}"
-        if was_quoted or was_braced:
-            inner = tok[1:-1]
-        if (
-            inner.startswith("$")
-            or inner.startswith("[")
-            or inner.startswith(hp)
-            or inner == "*"
-        ):
-            new_tokens.append(tok)
+        if tok.startswith("[") and tok.endswith("]"):
+            inner_cmd = tok[1:-1].strip()
+            sub_toks = _tokenize_tcl_args(inner_cmd)
+            if sub_toks and sub_toks[0] == "list":
+                prefixed_items = [_prefix_path_token(el, hp) for el in sub_toks[1:]]
+                new_tokens.append(f"[list {' '.join(prefixed_items)}]")
+            else:
+                new_tokens.append(_rewrite_get_calls_balanced(tok, hp))
             continue
-        prefixed = _escape_unescaped_brackets(f"{hp}{inner.lstrip('/')}")
-        new_tokens.append(f'"{prefixed}"')
+        new_tokens.append(_prefix_path_token(tok, hp))
     return f"{head} {' '.join(new_tokens)}]"
 
 

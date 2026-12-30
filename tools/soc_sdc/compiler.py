@@ -25,18 +25,16 @@ from .dialects import DialectSpec, get_dialect
 from .domain_solver import SolvedClockRelations, solve_surviving_clock_relations
 from .linter import run_static_lint
 from .model import (
+    DFT_MODES,
+    DIALECTS,
     AuditCheckItem,
     BuildResult,
-    CdcRuleSpec,
     CompiledDftResult,
     CompiledModeResult,
     CrgHwReqInfo,
     CrgViewSnapshot,
     CutBuildResult,
     CutProfile,
-    DFT_MODES,
-    DIALECTS,
-    ExceptionSpec,
     InstanceSpec,
     LinkSpec,
     LintIssue,
@@ -91,7 +89,9 @@ def _load_template(kind: str, name: str, base_dir: Path) -> str:
         p = tdir / f"{name}{suf}"
         if p.is_file():
             return p.read_text(encoding="utf-8")
-    raise FileNotFoundError(f"Template '{name}' ({kind}) not found under {tdir} or {base_dir}")
+    raise FileNotFoundError(
+        f"Template '{name}' ({kind}) not found under {tdir} or {base_dir}"
+    )
 
 
 def _lookup_ci(mapping: dict[str, str], key: str) -> str | None:
@@ -119,7 +119,9 @@ def _resolve_ext_dft_files(spec: SocSdcSpec, dft_mode: str) -> list[str]:
     return out
 
 
-def _resolve_raw_ip_lines(ip: InstanceSpec, issues: list[LintIssue] | None = None) -> list[str]:
+def _resolve_raw_ip_lines(
+    ip: InstanceSpec, issues: list[LintIssue] | None = None
+) -> list[str]:
     if not ip.manifest_or_file:
         return []
     p = Path(ip.manifest_or_file)
@@ -135,7 +137,9 @@ def _resolve_raw_ip_lines(ip: InstanceSpec, issues: list[LintIssue] | None = Non
             )
         return [f"# ERROR: RAW_IP SDC file not found: {p}"]
     raw = p.read_text(encoding="utf-8").splitlines()
-    out: list[str] = [f"# RAW_IP: {ip.inst_id} ({ip.integration_mode}, hier={ip.hier_path or '<root>'})"]
+    out: list[str] = [
+        f"# RAW_IP: {ip.inst_id} ({ip.integration_mode}, hier={ip.hier_path or '<root>'})"
+    ]
     hier = norm_hier(ip.hier_path)
     var = ip.hier_var_name.strip()
     for line in raw:
@@ -144,6 +148,103 @@ def _resolve_raw_ip_lines(ip: InstanceSpec, issues: list[LintIssue] | None = Non
             rendered = rendered.replace(f"${{{var}}}", hier).replace(f"${var}", hier)
         out.append(rendered)
     return out
+
+
+_RAW_GUARD_CMDS = (
+    "set_false_path ",
+    "set_multicycle_path ",
+    "set_case_analysis ",
+    "set_max_delay ",
+    "set_min_delay ",
+)
+_OBJ_QUERY_RE = re.compile(r"\[(?:get_cells|get_pins|get_ports)\b")
+
+
+def _extract_top_level_obj_queries(stmt: str) -> list[tuple[int, int, str]]:
+    """Find balanced top-level [get_cells|get_pins|get_ports ...] spans in a single SDC line."""
+    spans: list[tuple[int, int, str]] = []
+    pos = 0
+    n = len(stmt)
+    while pos < n:
+        m = _OBJ_QUERY_RE.search(stmt, pos)
+        if not m:
+            break
+        depth = 0
+        in_quote = False
+        brace_depth = 0
+        i = m.start()
+        end_idx = -1
+        while i < n:
+            ch = stmt[i]
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"' and brace_depth == 0:
+                in_quote = not in_quote
+            elif not in_quote:
+                if ch == "{":
+                    brace_depth += 1
+                elif ch == "}" and brace_depth > 0:
+                    brace_depth -= 1
+                elif brace_depth == 0:
+                    if ch == "[":
+                        depth += 1
+                    elif ch == "]":
+                        depth -= 1
+                        if depth == 0:
+                            end_idx = i
+                            break
+            i += 1
+        if end_idx < 0:
+            break
+        spans.append((m.start(), end_idx + 1, stmt[m.start() : end_idx + 1]))
+        pos = end_idx + 1
+    return spans
+
+
+def _guard_raw_sdc_exception(
+    stmt: str,
+    *,
+    ex_idx: int,
+    dialect: DialectSpec,
+) -> tuple[list[str], list[str]]:
+    """Guard inline get_cells/get_pins/get_ports queries in single-line RAW_SDC exceptions.
+
+    Returns (emitted_lines, audit_query_exprs).
+    """
+    stripped = stmt.strip()
+    spans = _extract_top_level_obj_queries(stmt)
+    audit_exprs = [q for _, _, q in spans]
+    if (
+        not spans
+        or "\n" in stripped
+        or ";" in stripped
+        or not stripped.startswith(_RAW_GUARD_CMDS)
+    ):
+        return [stmt], audit_exprs
+
+    setup_lines: list[str] = []
+    guard_vars: list[str] = []
+    rebuilt: list[str] = []
+    last = 0
+    for q_idx, (s_pos, e_pos, q_expr) in enumerate(spans, 1):
+        vname = f"_ex_raw_{ex_idx}_{q_idx}"
+        setup_lines.append(f"set {vname} {q_expr}")
+        guard_vars.append(vname)
+        rebuilt.append(stmt[last:s_pos])
+        rebuilt.append(f"${vname}")
+        last = e_pos
+    rebuilt.append(stmt[last:])
+    guarded_cmd = "".join(rebuilt)
+    cond = " && ".join(f"[{dialect.sizeof} ${v}] > 0" for v in guard_vars)
+    lines = [
+        *setup_lines,
+        f"if {{{cond}}} {{",
+        f"    {guarded_cmd}",
+        "}",
+        f"unset -nocomplain {' '.join(guard_vars)}",
+    ]
+    return lines, audit_exprs
 
 
 def _resolve_exception_obj(
@@ -197,7 +298,7 @@ def _resolve_exception_obj(
     if "/" in t:
         full = hp + t.lstrip("/")
         esc = escape_tcl_brackets(full)
-        if full.endswith("_reg") or full.endswith("_reg*"):
+        if full.endswith(("_reg", "_reg*")):
             expr = f'[get_cells -quiet "{esc}"]'
         else:
             expr = f'[get_pins -quiet "{esc}"]'
@@ -229,7 +330,9 @@ def _emit_ext_hw_req(
     port = hw.port
     if link is None or not link.peer_clk_or_pattern.strip():
         return (
-            [f"# UNBOUND EXT_HW_REQ '{port}' (no 4_Links launch clock or ASYNC waiver)"],
+            [
+                f"# UNBOUND EXT_HW_REQ '{port}' (no 4_Links launch clock or ASYNC waiver)"
+            ],
             None,
             {"port": port, "status": "UNBOUND", "crg_id": hw.crg_id},
         )
@@ -237,9 +340,16 @@ def _emit_ext_hw_req(
     peer = link.peer_clk_or_pattern.strip()
     if peer.upper() == "ASYNC":
         return (
-            [f"# EXT_HW_REQ '{port}' explicitly marked ASYNC (waived by {link.link_id})"],
+            [
+                f"# EXT_HW_REQ '{port}' explicitly marked ASYNC (waived by {link.link_id})"
+            ],
             None,
-            {"port": port, "status": "ASYNC_WAIVED", "link_id": link.link_id, "crg_id": hw.crg_id},
+            {
+                "port": port,
+                "status": "ASYNC_WAIVED",
+                "link_id": link.link_id,
+                "crg_id": hw.crg_id,
+            },
         )
 
     src_clk = peer
@@ -247,7 +357,12 @@ def _emit_ext_hw_req(
         return (
             [f"# Skipped EXT_HW_REQ '{port}' (capture clock gated OFF in this mode)"],
             None,
-            {"port": port, "status": "CAPTURE_GATED_OFF", "src_clk": src_clk, "crg_id": hw.crg_id},
+            {
+                "port": port,
+                "status": "CAPTURE_GATED_OFF",
+                "src_clk": src_clk,
+                "crg_id": hw.crg_id,
+            },
         )
 
     if any(solved.relations.is_same_clock_group(src_clk, cap) for cap in captures):
@@ -267,16 +382,30 @@ def _emit_ext_hw_req(
         return (
             [f"# Skipped EXT_HW_REQ '{port}' (exclusive with all capture clocks)"],
             None,
-            {"port": port, "status": "EXCLUSIVE_SKIP", "src_clk": src_clk, "crg_id": hw.crg_id},
+            {
+                "port": port,
+                "status": "EXCLUSIVE_SKIP",
+                "src_clk": src_clk,
+                "crg_id": hw.crg_id,
+            },
         )
 
     t_src = solved.clock_periods_ns.get(src_clk)
-    cap_periods = [solved.clock_periods_ns[c] for c in captures if c in solved.clock_periods_ns]
+    cap_periods = [
+        solved.clock_periods_ns[c] for c in captures if c in solved.clock_periods_ns
+    ]
     if t_src is None or not cap_periods:
         return (
-            [f"# Skipped EXT_HW_REQ '{port}' (missing period for src '{src_clk}' or captures {captures})"],
+            [
+                f"# Skipped EXT_HW_REQ '{port}' (missing period for src '{src_clk}' or captures {captures})"
+            ],
             None,
-            {"port": port, "status": "MISSING_PERIOD", "src_clk": src_clk, "dst_clks": captures},
+            {
+                "port": port,
+                "status": "MISSING_PERIOD",
+                "src_clk": src_clk,
+                "dst_clks": captures,
+            },
         )
 
     budget = min(t_src, min(cap_periods))
@@ -375,7 +504,11 @@ def _emit_clken_mcp(
     sig = lk.crg_signal
     info = crg_manifest.clken_outputs.get(sig)
     if info is None:
-        return [], None, {"link_id": lk.link_id, "signal": sig, "status": "MISSING_IN_CRG"}
+        return (
+            [],
+            None,
+            {"link_id": lk.link_id, "signal": sig, "status": "MISSING_IN_CRG"},
+        )
     if info.crg_id and info.crg_id in pruned_crgs:
         return [], None, {"link_id": lk.link_id, "signal": sig, "status": "PRUNED_CRG"}
 
@@ -386,18 +519,19 @@ def _emit_clken_mcp(
         return (
             [f"# Skipped CLKEN '{sig}' ({lk.link_id}): {reason}"],
             None,
-            {"link_id": lk.link_id, "signal": sig, "status": f"SKIPPED_{reason.upper()}"},
+            {
+                "link_id": lk.link_id,
+                "signal": sig,
+                "status": f"SKIPPED_{reason.upper()}",
+            },
         )
 
     hold_n = ratio - 1
     en_pin = escape_tcl_brackets(f"{crg_hp}{info.clken_pin}")
     hp_sub = hier_prefix(lk.subsys_hier)
     raw_pats = [p.strip() for p in lk.peer_clk_or_pattern.split(";") if p.strip()]
-    full_pats = [f'"{escape_tcl_brackets(hp_sub + p.lstrip("/"))}"' for p in raw_pats]
-    if len(full_pats) == 1:
-        reg_expr = f'[get_cells -quiet -hier -filter "{dialect.filter_seq}" {full_pats[0]}]'
-    else:
-        reg_expr = f'[get_cells -quiet -hier -filter "{dialect.filter_seq}" [list {" ".join(full_pats)}]]'
+    esc_pats = [escape_tcl_brackets(hp_sub + p.lstrip("/")) for p in raw_pats]
+    reg_expr = dialect.cell_subtree_expr(esc_pats, seq_only=True)
     en_expr = f'[get_pins -quiet "{en_pin}"]'
 
     rv = f"_clken_regs_{idx}"
@@ -434,7 +568,7 @@ def _emit_clken_mcp(
         "status": "EMITTED",
         "ratio": ratio,
         "clken_pin": en_pin,
-        "patterns": full_pats,
+        "patterns": esc_pats,
     }
     return lines, audit_item, ledger
 
@@ -479,7 +613,10 @@ def _find_real_source_pin(
 ) -> tuple[str | None, str | None]:
     """Return (tcl_source_expr, error_reason) for SYS_SYNC derived I/O clock."""
     if ref_clk in virtual_clocks:
-        return None, f"Ref_Clock '{ref_clk}' is VIRTUAL and cannot source a derived I/O clock"
+        return (
+            None,
+            f"Ref_Clock '{ref_clk}' is VIRTUAL and cannot source a derived I/O clock",
+        )
 
     src_info = solved.clock_sources.get(ref_clk) or {}
     targets = src_info.get("targets") or []
@@ -524,7 +661,9 @@ def _resolve_budget_ns(raw: str, period_ns: float | None) -> float | None:
     return float(s)
 
 
-def _emit_clock_list_tcl(cut_name: str, mode_name: str, solved: SolvedClockRelations) -> str:
+def _emit_clock_list_tcl(
+    cut_name: str, mode_name: str, solved: SolvedClockRelations
+) -> str:
     lines = [
         f"# AUTO-GENERATED by soc_sdc v{__version__} (Cut: {cut_name} | Mode: {mode_name})",
         f"set SOC_ALL_CLKS  [list {' '.join(solved.all_clocks)}]",
@@ -616,7 +755,9 @@ def _build_subsys_handoff(spec: SocSdcSpec, handoff_out_path: Path) -> SubsysHan
     child_subsystems: list[dict[str, Any]] = []
     for inst in spec.instances:
         if inst.inst_type == "HARD_MACRO":
-            hard_macros.append({"inst_id": inst.inst_id, "rel_hier": norm_hier(inst.hier_path)})
+            hard_macros.append(
+                {"inst_id": inst.inst_id, "rel_hier": norm_hier(inst.hier_path)}
+            )
         elif inst.inst_type == "RAW_IP":
             raw_ips.append(
                 {
@@ -624,7 +765,9 @@ def _build_subsys_handoff(spec: SocSdcSpec, handoff_out_path: Path) -> SubsysHan
                     "rel_hier": norm_hier(inst.hier_path),
                     "integration_mode": inst.integration_mode or "HIER_VAR",
                     "hier_var_name": inst.hier_var_name,
-                    "sdc_file": _rebase_rel_path(inst.manifest_or_file, src_base, dst_base),
+                    "sdc_file": _rebase_rel_path(
+                        inst.manifest_or_file, src_base, dst_base
+                    ),
                 }
             )
         elif inst.inst_type == "SUBSYS":
@@ -632,7 +775,9 @@ def _build_subsys_handoff(spec: SocSdcSpec, handoff_out_path: Path) -> SubsysHan
                 {
                     "inst_id": inst.inst_id,
                     "rel_hier": norm_hier(inst.hier_path),
-                    "handoff_file": _rebase_rel_path(inst.manifest_or_file, src_base, dst_base),
+                    "handoff_file": _rebase_rel_path(
+                        inst.manifest_or_file, src_base, dst_base
+                    ),
                     "default_cut": inst.default_cut or "rtl",
                 }
             )
@@ -736,7 +881,9 @@ def _find_crg_and_pinmux(
         elif inst.inst_type == "PINMUX" and pmx_inst is None:
             pmx_inst = inst
             if inst.manifest_or_file:
-                pmx_mf = load_pinmux_manifest((base_dir / inst.manifest_or_file).resolve())
+                pmx_mf = load_pinmux_manifest(
+                    (base_dir / inst.manifest_or_file).resolve()
+                )
 
     return (crg_inst, crg_mf), (pmx_inst, pmx_mf)
 
@@ -809,16 +956,15 @@ def _compile_func_mode(
             or _lookup_ci(pmx_mf.scenarios, sc) is not None
             or any(k.lower() == sc.lower() for k in pmx_mf.scenario_selections)
         )
-        if not sc_ok:
-            if dialect_name == DIALECTS[0]:
-                issues.append(
-                    LintIssue(
-                        "SOC-L02",
-                        "ERROR",
-                        f"MODE_MATRIX mode '{mode.chip_mode}' references missing Pinmux_Scenario '{sc}'",
-                        mode.chip_mode,
-                    )
+        if not sc_ok and dialect_name == DIALECTS[0]:
+            issues.append(
+                LintIssue(
+                    "SOC-L02",
+                    "ERROR",
+                    f"MODE_MATRIX mode '{mode.chip_mode}' references missing Pinmux_Scenario '{sc}'",
+                    mode.chip_mode,
                 )
+            )
 
     # Section 3: Prune & split CRG core SDC
     crg_body_lines: list[str] = []
@@ -829,7 +975,9 @@ def _compile_func_mode(
     if crg_mf is not None:
         crg_sdc_p = resolve_crg_sdc_path(crg_mf, dialect_name, view.name, dft=False)
         if crg_sdc_p is not None and crg_sdc_p.is_file():
-            raw_crg = load_and_strip_crg_sdc(crg_sdc_p, crg_hp, crg_blk_hp, crg_mf.subst_vars)
+            raw_crg = load_and_strip_crg_sdc(
+                crg_sdc_p, crg_hp, crg_blk_hp, crg_mf.subst_vars
+            )
             pruned_res = prune_and_split_crg_core_sdc(
                 raw_crg,
                 crg_inst_id=crg_inst_id,
@@ -848,7 +996,11 @@ def _compile_func_mode(
     pruned_clks = compute_pruned_clks(view, pruned_crgs, pruned_shared_clks)
 
     # Collect active macro clocks for this mode & check SOC-L01 duplicates
-    active_mcs = [mc for mc in active_scope.macro_clocks if mode_in_scope(mode.chip_mode, mc.mode_scope)]
+    active_mcs = [
+        mc
+        for mc in active_scope.macro_clocks
+        if mode_in_scope(mode.chip_mode, mc.mode_scope)
+    ]
     seen_clk_names: set[str] = set()
     for dlist in view.domains.values():
         for c in dlist:
@@ -880,7 +1032,9 @@ def _compile_func_mode(
                 continue
             pads: list[str] = []
             for sig in [s.strip() for s in pi.signal_or_pad.split(",") if s.strip()]:
-                rpads, status, err = resolve_pinmux_signal(pmx_mf, mode.pinmux_scenario, sig)
+                rpads, status, err = resolve_pinmux_signal(
+                    pmx_mf, mode.pinmux_scenario, sig
+                )
                 pinmux_mappings.append(
                     {
                         "if_id": pi.if_id,
@@ -893,7 +1047,12 @@ def _compile_func_mode(
                 )
                 if err and dialect_name == DIALECTS[0]:
                     issues.append(
-                        LintIssue("SOC-L03", "ERROR", f"PAD_INTERFACES '{pi.if_id}': {err}", pi.if_id)
+                        LintIssue(
+                            "SOC-L03",
+                            "ERROR",
+                            f"PAD_INTERFACES '{pi.if_id}': {err}",
+                            pi.if_id,
+                        )
                     )
                 pads.extend(rpads)
             pad_resolutions[pi.if_id] = pads
@@ -926,7 +1085,13 @@ def _compile_func_mode(
                                 if mc.clk_name == pi.ref_clock:
                                     ref_dom = mc.domain
                                     break
-                        virtual_extra.append((vn, ref_per, ref_dom or f"dom_{sanitize_ident(pi.ref_clock)}"))
+                        virtual_extra.append(
+                            (
+                                vn,
+                                ref_per,
+                                ref_dom or f"dom_{sanitize_ident(pi.ref_clock)}",
+                            )
+                        )
                 if pi.timing_type == "SYS_SYNC" and pi.derived_clk_signal:
                     dpads, dstat, derr = resolve_pinmux_signal(
                         pmx_mf, mode.pinmux_scenario, pi.derived_clk_signal
@@ -943,13 +1108,23 @@ def _compile_func_mode(
                     )
                     if derr and dialect_name == DIALECTS[0]:
                         issues.append(
-                            LintIssue("SOC-L03", "ERROR", f"Derived clk '{pi.if_id}': {derr}", pi.if_id)
+                            LintIssue(
+                                "SOC-L03",
+                                "ERROR",
+                                f"Derived clk '{pi.if_id}': {derr}",
+                                pi.if_id,
+                            )
                         )
                     elif dpads:
                         dclk_name = f"clk_io_{sanitize_ident(pi.if_id)}"
                         if dclk_name in seen_clk_names and dialect_name == DIALECTS[0]:
                             issues.append(
-                                LintIssue("SOC-L01", "ERROR", f"Duplicate derived clock '{dclk_name}'", pi.if_id)
+                                LintIssue(
+                                    "SOC-L01",
+                                    "ERROR",
+                                    f"Duplicate derived clock '{dclk_name}'",
+                                    pi.if_id,
+                                )
                             )
                         seen_clk_names.add(dclk_name)
                         ref_dom = ""
@@ -962,14 +1137,27 @@ def _compile_func_mode(
                                 if mc.clk_name == pi.ref_clock:
                                     ref_dom = mc.domain
                                     break
-                        derived_io_clks.append((dclk_name, ref_per, ref_dom or f"dom_{sanitize_ident(pi.ref_clock)}"))
+                        derived_io_clks.append(
+                            (
+                                dclk_name,
+                                ref_per,
+                                ref_dom or f"dom_{sanitize_ident(pi.ref_clock)}",
+                            )
+                        )
     else:
         for bb in spec.boundary_budgets:
             if not mode_in_scope(mode.chip_mode, bb.mode_scope):
                 continue
-            if bb.is_virtual and bb.ref_clock and bb.ref_clock not in seen_clk_names and bb.ref_clock not in virtual_extra_seen:
+            if (
+                bb.is_virtual
+                and bb.ref_clock
+                and bb.ref_clock not in seen_clk_names
+                and bb.ref_clock not in virtual_extra_seen
+            ):
                 virtual_extra_seen.add(bb.ref_clock)
-                virtual_extra.append((bb.ref_clock, 10.0, f"dom_{sanitize_ident(bb.ref_clock)}"))
+                virtual_extra.append(
+                    (bb.ref_clock, 10.0, f"dom_{sanitize_ident(bb.ref_clock)}")
+                )
 
     # Solve surviving ClockRelations in pure Python
     solved = solve_surviving_clock_relations(
@@ -998,34 +1186,54 @@ def _compile_func_mode(
                 if derr or not dpads:
                     continue
                 src_expr, src_err = _find_real_source_pin(
-                    pi.ref_clock, solved, active_mcs, crg_hp, pruned_crgs, virtual_set, crg_body_lines
+                    pi.ref_clock,
+                    solved,
+                    active_mcs,
+                    crg_hp,
+                    pruned_crgs,
+                    virtual_set,
+                    crg_body_lines,
                 )
                 if src_err:
                     if dialect_name == DIALECTS[0]:
-                        issues.append(LintIssue("SOC-L04", "ERROR", f"PAD_INTERFACES '{pi.if_id}': {src_err}", pi.if_id))
+                        issues.append(
+                            LintIssue(
+                                "SOC-L04",
+                                "ERROR",
+                                f"PAD_INTERFACES '{pi.if_id}': {src_err}",
+                                pi.if_id,
+                            )
+                        )
                     continue
                 dclk_name = f"clk_io_{sanitize_ident(pi.if_id)}"
                 pad_port = dpads[0]
                 if src_expr == f"[get_ports {pad_port}]":
                     if dialect_name == DIALECTS[0]:
                         issues.append(
-                            LintIssue("SOC-L04", "ERROR", f"PAD_INTERFACES '{pi.if_id}': derived clock self-references '{pad_port}'", pi.if_id)
-                        )
-                    continue
-                if pad_port in pad_resolutions.get(pi.if_id, []):
-                    if dialect_name == DIALECTS[0]:
-                        issues.append(
                             LintIssue(
                                 "SOC-L04",
                                 "ERROR",
-                                f"PAD_INTERFACES '{pi.if_id}': Signal_or_Pad resolves to derived clock pad '{pad_port}' (cannot apply I/O delay on clock pad itself)",
+                                f"PAD_INTERFACES '{pi.if_id}': derived clock self-references '{pad_port}'",
                                 pi.if_id,
                             )
                         )
+                    continue
+                if (
+                    pad_port in pad_resolutions.get(pi.if_id, [])
+                    and dialect_name == DIALECTS[0]
+                ):
+                    issues.append(
+                        LintIssue(
+                            "SOC-L04",
+                            "ERROR",
+                            f"PAD_INTERFACES '{pi.if_id}': Signal_or_Pad resolves to derived clock pad '{pad_port}' (cannot apply I/O delay on clock pad itself)",
+                            pi.if_id,
+                        )
+                    )
                 derived_io_clk_by_if[pi.if_id] = dclk_name
                 derived_io_cmds.append(
                     f"create_generated_clock -name {dclk_name} -source {src_expr} "
-                    f"-master_clock [get_clocks {pi.ref_clock}] -divide_by 1 [get_ports {pad_port}]"
+                    f"-master_clock [get_clocks {pi.ref_clock}] -divide_by 1 -add [get_ports {pad_port}]"
                 )
 
     # ------------------------------------------------------------------
@@ -1043,7 +1251,11 @@ def _compile_func_mode(
         pmx_hier = pmx_inst.hier_path if pmx_inst else ""
         pr_inst = pmx_mf.padring_inst_name
         sc = mode.pinmux_scenario
-        sc_rel = _lookup_ci(pmx_mf.scenarios, sc) if (sc and sc.upper() != "FUNC_BASE") else None
+        sc_rel = (
+            _lookup_ci(pmx_mf.scenarios, sc)
+            if (sc and sc.upper() != "FUNC_BASE")
+            else None
+        )
         if sc_rel:
             sp = resolve_pinmux_sdc_path(pmx_mf, sc_rel)
             if sp is not None and sp.is_file():
@@ -1062,14 +1274,18 @@ def _compile_func_mode(
     if crg_body_lines:
         sec3.append("unset -nocomplain _sw_csr _sw_rst")
     for rip in active_scope.raw_ips:
-        sec3.extend(_resolve_raw_ip_lines(rip, issues if dialect_name == DIALECTS[0] else None))
+        sec3.extend(
+            _resolve_raw_ip_lines(rip, issues if dialect_name == DIALECTS[0] else None)
+        )
 
     # Section 4: Hard Macro Clocks & Virtual Clocks
     sec4: list[str] = []
     for mc in active_mcs:
         wf = _fmt_wf(mc.period_ns, mc.duty_pct)
         if mc.target_type == "VIRTUAL":
-            sec4.append(f"create_clock -name {mc.clk_name} -period {mc.period_ns:.4f} -waveform {wf}")
+            sec4.append(
+                f"create_clock -name {mc.clk_name} -period {mc.period_ns:.4f} -waveform {wf}"
+            )
         elif mc.target_type == "PORT":
             sec4.append(
                 f"create_clock -name {mc.clk_name} -period {mc.period_ns:.4f} -waveform {wf} "
@@ -1096,13 +1312,19 @@ def _compile_func_mode(
     if dialect.emit_async_clock_group:
         for name, grp_set in solved.async_groups:
             g_args = " ".join(f"-group {dialect.clk_expr(g)}" for g in grp_set)
-            sec6.append(f"set_clock_groups -asynchronous -allow_paths -name {sanitize_ident(name)} {g_args}")
+            sec6.append(
+                f"set_clock_groups -asynchronous -allow_paths -name {sanitize_ident(name)} {g_args}"
+            )
     l1_max = spec.overview.cdc_default_max_delay
     for src_g, dst_g in solved.l1_async_pairs:
         s_expr = dialect.clk_expr(src_g)
         d_expr = dialect.clk_expr(dst_g)
-        sec6.append(f"set_max_delay {l1_max:.4f} {dialect.opt_max_delay} -from {s_expr} -to {d_expr}")
-        sec6.append(f"set_max_delay {l1_max:.4f} {dialect.opt_max_delay} -from {d_expr} -to {s_expr}")
+        sec6.append(
+            f"set_max_delay {l1_max:.4f} {dialect.opt_max_delay} -from {s_expr} -to {d_expr}"
+        )
+        sec6.append(
+            f"set_max_delay {l1_max:.4f} {dialect.opt_max_delay} -from {d_expr} -to {s_expr}"
+        )
         if dialect.emit_async_hold_fp:
             sec6.append(f"set_false_path -hold -from {s_expr} -to {d_expr}")
             sec6.append(f"set_false_path -hold -from {d_expr} -to {s_expr}")
@@ -1126,7 +1348,9 @@ def _compile_func_mode(
         hw_idx = 0
         for port, hw in crg_mf.hw_req_inputs.items():
             if hw.crg_id and hw.crg_id in pruned_crgs:
-                hw_req_ledger.append({"port": port, "status": "PRUNED_DST_CRG", "crg_id": hw.crg_id})
+                hw_req_ledger.append(
+                    {"port": port, "status": "PRUNED_DST_CRG", "crg_id": hw.crg_id}
+                )
                 continue
             is_cross = bool(hw.src_crg_id and hw.crg_id and hw.src_crg_id != hw.crg_id)
             if hw.resolved_in_crg and port not in downgraded_ports:
@@ -1141,17 +1365,35 @@ def _compile_func_mode(
                                     ext_hw_links_by_port[port].link_id,
                                 )
                             )
-                        hw_req_ledger.append({"port": port, "status": "DUPLICATE_IGNORED", "crg_id": hw.crg_id})
+                        hw_req_ledger.append(
+                            {
+                                "port": port,
+                                "status": "DUPLICATE_IGNORED",
+                                "crg_id": hw.crg_id,
+                            }
+                        )
                     else:
-                        hw_req_ledger.append({"port": port, "status": "CRG_CROSS_SURVIVED_SKIP_PREFILL", "crg_id": hw.crg_id})
+                        hw_req_ledger.append(
+                            {
+                                "port": port,
+                                "status": "CRG_CROSS_SURVIVED_SKIP_PREFILL",
+                                "crg_id": hw.crg_id,
+                            }
+                        )
                 else:
-                    hw_req_ledger.append({"port": port, "status": "RESOLVED_IN_CRG", "crg_id": hw.crg_id})
+                    hw_req_ledger.append(
+                        {"port": port, "status": "RESOLVED_IN_CRG", "crg_id": hw.crg_id}
+                    )
                 continue
 
             # Needs EXT_HW_REQ handling
             lk = ext_hw_links_by_port.get(port)
             if lk is None and dialect_name == DIALECTS[0]:
-                reason = "dynamically downgraded (ETM source CRG)" if port in downgraded_ports else "resolved_in_crg=false"
+                reason = (
+                    "dynamically downgraded (ETM source CRG)"
+                    if port in downgraded_ports
+                    else "resolved_in_crg=false"
+                )
                 issues.append(
                     LintIssue(
                         "SOC-L06",
@@ -1177,7 +1419,9 @@ def _compile_func_mode(
                             lk.link_id,
                         )
                     )
-            raw_caps = view.hw_req_dst_clocks.get(port, [hw.dst_clk] if hw.dst_clk else [])
+            raw_caps = view.hw_req_dst_clocks.get(
+                port, [hw.dst_clk] if hw.dst_clk else []
+            )
             caps = [c for c in raw_caps if c not in pruned_clks]
             hw_idx += 1
             hw_lines, hw_audit, hw_led = _emit_ext_hw_req(
@@ -1210,9 +1454,13 @@ def _compile_func_mode(
                 req_clks = [rule.dst_clk]
             else:
                 req_clks = [rule.src_clk, rule.dst_clk]
-            pruned_hit = [c for c in req_clks if c and c.upper() != "ANY" and c in pruned_clks]
+            pruned_hit = [
+                c for c in req_clks if c and c.upper() != "ANY" and c in pruned_clks
+            ]
             if pruned_hit:
-                sec7.append(f"# Skipped CDC '{rule.rule_id}': clock(s) {pruned_hit} pruned in cut '{cut_profile.name}'")
+                sec7.append(
+                    f"# Skipped CDC '{rule.rule_id}': clock(s) {pruned_hit} pruned in cut '{cut_profile.name}'"
+                )
                 cdc_ledger.append(
                     {
                         "id": rule.rule_id,
@@ -1226,7 +1474,8 @@ def _compile_func_mode(
                 )
                 continue
             missing_clks = [
-                c for c in req_clks
+                c
+                for c in req_clks
                 if c and c.upper() != "ANY" and c not in surviving_clks_cdc
             ]
             if missing_clks:
@@ -1240,15 +1489,25 @@ def _compile_func_mode(
                         )
                     )
                 if spec.overview.scope == "CHIP_TOP":
-                    sec7.append(f"# Skipped CDC '{rule.rule_id}': unknown clock(s) {missing_clks}")
+                    sec7.append(
+                        f"# Skipped CDC '{rule.rule_id}': unknown clock(s) {missing_clks}"
+                    )
                     continue
         cdc_idx += 1
         margin = spec.overview.cdc_sync_margin if rule.margin is None else rule.margin
         t_src = solved.clock_periods_ns.get(rule.src_clk)
         t_dst = solved.clock_periods_ns.get(rule.dst_clk)
-        t_min = min(t_src, t_dst) if (t_src is not None and t_dst is not None) else (t_dst or t_src or spec.overview.cdc_default_max_delay)
+        t_min = (
+            min(t_src, t_dst)
+            if (t_src is not None and t_dst is not None)
+            else (t_dst or t_src or spec.overview.cdc_default_max_delay)
+        )
         t_dst_eff = t_dst or t_min
-        bus_factor = rule.bus_factor if rule.bus_factor is not None else (margin * max(1, rule.stages - 1))
+        bus_factor = (
+            rule.bus_factor
+            if rule.bus_factor is not None
+            else (margin * max(1, rule.stages - 1))
+        )
         t_bus = bus_factor * t_dst_eff
         inst_hier = hier_prefix(join_hier(rule.subsys_hier, rule.target_pattern))
 
@@ -1257,8 +1516,14 @@ def _compile_func_mode(
             pv = f"_cdc_gpin_{cdc_idx}"
             cell_expr = f'[get_cells -quiet -hier -filter "{dialect.filter_ref_name(rule.ref_or_template_or_file)}"]'
             pin_expr = f'[get_pins -quiet -of_objects ${cv} -filter "{dialect.filter_sync_in}"]'
-            budget = margin * t_dst_eff if t_dst is not None else spec.overview.cdc_default_max_delay
-            sec7.append(f"# CDC GLOBAL {rule.rule_id} ({rule.ref_or_template_or_file}) owner={rule.owner}")
+            budget = (
+                margin * t_dst_eff
+                if t_dst is not None
+                else spec.overview.cdc_default_max_delay
+            )
+            sec7.append(
+                f"# CDC GLOBAL {rule.rule_id} ({rule.ref_or_template_or_file}) owner={rule.owner}"
+            )
             sec7.append(f"set {cv} {cell_expr}")
             sec7.extend(
                 dialect.guard_nonempty(
@@ -1275,7 +1540,14 @@ def _compile_func_mode(
                 )
             )
             sec7.append(f"unset -nocomplain {cv} {pv}")
-            audit_items.append(AuditCheckItem(rule.rule_id, "CDC", cell_expr, f"GLOBAL {rule.ref_or_template_or_file}"))
+            audit_items.append(
+                AuditCheckItem(
+                    rule.rule_id,
+                    "CDC",
+                    cell_expr,
+                    f"GLOBAL {rule.ref_or_template_or_file}",
+                )
+            )
             cdc_ledger.append(
                 {
                     "id": rule.rule_id,
@@ -1299,13 +1571,22 @@ def _compile_func_mode(
                 "T_BUS": f"{t_bus:.4f}",
                 **dialect.template_vars(),
             }
-            sec7.append(f"# CDC BRIDGE {rule.rule_id} ({rule.ref_or_template_or_file}) owner={rule.owner}")
+            sec7.append(
+                f"# CDC BRIDGE {rule.rule_id} ({rule.ref_or_template_or_file}) owner={rule.owner}"
+            )
             sec7.extend(_subst_template(tpl_text, mapping).splitlines())
             br_pat = escape_tcl_brackets(inst_hier)
             if not br_pat.endswith("*"):
                 br_pat += "*"
-            audit_expr = f'[get_cells -quiet -hier "{br_pat}"]'
-            audit_items.append(AuditCheckItem(rule.rule_id, "CDC", audit_expr, f"BRIDGE {rule.ref_or_template_or_file}"))
+            audit_expr = dialect.cell_subtree_expr([br_pat], seq_only=False)
+            audit_items.append(
+                AuditCheckItem(
+                    rule.rule_id,
+                    "CDC",
+                    audit_expr,
+                    f"BRIDGE {rule.ref_or_template_or_file}",
+                )
+            )
             cdc_ledger.append(
                 {
                     "id": rule.rule_id,
@@ -1320,12 +1601,16 @@ def _compile_func_mode(
         elif rule.rule_type == "INST":
             sub = rule.ref_or_template_or_file.upper()
             pv = f"_cdc_ipin_{cdc_idx}"
-            sec7.append(f"# CDC INST {rule.rule_id} ({sub}) {rule.src_clk} -> {rule.dst_clk} owner={rule.owner}")
-            inst_target = escape_tcl_brackets(norm_hier(join_hier(rule.subsys_hier, rule.target_pattern)))
+            sec7.append(
+                f"# CDC INST {rule.rule_id} ({sub}) {rule.src_clk} -> {rule.dst_clk} owner={rule.owner}"
+            )
+            inst_target = escape_tcl_brackets(
+                norm_hier(join_hier(rule.subsys_hier, rule.target_pattern))
+            )
             if not inst_target.endswith("*"):
                 inst_target += "*"
             if sub == "QUASI_STATIC":
-                q_expr = f'[get_cells -quiet -hier "{inst_target}"]'
+                q_expr = f'[get_cells -quiet "{inst_target}"]'
                 sec7.append(f"set {pv} {q_expr}")
                 sec7.extend(
                     dialect.guard_nonempty(
@@ -1334,21 +1619,33 @@ def _compile_func_mode(
                     )
                 )
                 sec7.append(f"unset -nocomplain {pv}")
-                audit_items.append(AuditCheckItem(rule.rule_id, "CDC", q_expr, "INST QUASI_STATIC"))
+                audit_items.append(
+                    AuditCheckItem(rule.rule_id, "CDC", q_expr, "INST QUASI_STATIC")
+                )
             else:
                 delay = t_bus if sub == "DMUX_DATA" else t_min
-                p_expr = f'[get_pins -quiet -filter "{dialect.filter_sync_in}" "{inst_target}"]'
-                sec7.append(f"set {pv} {p_expr}")
+                cv = f"_cdc_icell_{cdc_idx}"
+                cell_expr = f'[get_cells -quiet "{inst_target}"]'
+                pin_expr = f'[get_pins -quiet -of_objects ${cv} -filter "{dialect.filter_sync_in}"]'
+                sec7.append(f"set {cv} {cell_expr}")
                 sec7.extend(
                     dialect.guard_nonempty(
-                        pv,
+                        cv,
                         [
-                            f"set_max_delay {delay:.4f} {dialect.opt_max_delay} -from [get_clocks {rule.src_clk}] -to ${pv}"
+                            f"set {pv} {pin_expr}",
+                            *dialect.guard_nonempty(
+                                pv,
+                                [
+                                    f"set_max_delay {delay:.4f} {dialect.opt_max_delay} -from [get_clocks {rule.src_clk}] -to ${pv}"
+                                ],
+                            ),
                         ],
                     )
                 )
-                sec7.append(f"unset -nocomplain {pv}")
-                audit_items.append(AuditCheckItem(rule.rule_id, "CDC", p_expr, f"INST {sub}"))
+                sec7.append(f"unset -nocomplain {cv} {pv}")
+                audit_items.append(
+                    AuditCheckItem(rule.rule_id, "CDC", cell_expr, f"INST {sub}")
+                )
             cdc_ledger.append(
                 {
                     "id": rule.rule_id,
@@ -1386,6 +1683,7 @@ def _compile_func_mode(
     # Section 8: Exceptions (subsystem -> top)
     sec8: list[str] = []
     surviving_clks_set = set(solved.all_clocks)
+    ex_idx = 0
     for ex in active_scope.exceptions:
         if not mode_in_scope(mode.chip_mode, ex.mode_scope):
             continue
@@ -1393,11 +1691,19 @@ def _compile_func_mode(
         if ex.stage_scope in ("PRE_CTS", "POST_CTS"):
             hdr += f" | @stage_scope {ex.stage_scope}"
         if ex.ex_type == "RAW_SDC":
+            ex_idx += 1
             stmt = ex.value_or_sdc.replace("${_hier}", hier_prefix(ex.subsys_hier))
+            guarded_lines, raw_aud_exprs = _guard_raw_sdc_exception(
+                stmt, ex_idx=ex_idx, dialect=dialect
+            )
             sec8.append(hdr)
-            sec8.append(stmt)
-            for m_q in re.finditer(r"\[(?:get_cells|get_pins|get_ports)\b[^\]]*\]", stmt):
-                audit_items.append(AuditCheckItem(ex.ex_id, "EXCEPTION", m_q.group(0), f"RAW_SDC {ex.reason}"))
+            sec8.extend(guarded_lines)
+            for q_expr in raw_aud_exprs:
+                audit_items.append(
+                    AuditCheckItem(
+                        ex.ex_id, "EXCEPTION", q_expr, f"RAW_SDC {ex.reason}"
+                    )
+                )
             exception_ledger.append(
                 {
                     "id": ex.ex_id,
@@ -1413,33 +1719,69 @@ def _compile_func_mode(
             continue
 
         f_expr, f_aud = _resolve_exception_obj(
-            ex.from_obj, subsys_hier=ex.subsys_hier, surviving_clks=surviving_clks_set, ex_id=ex.ex_id, issues=issues if dialect_name == DIALECTS[0] else []
+            ex.from_obj,
+            subsys_hier=ex.subsys_hier,
+            surviving_clks=surviving_clks_set,
+            ex_id=ex.ex_id,
+            issues=issues if dialect_name == DIALECTS[0] else [],
         )
         th_expr, th_aud = _resolve_exception_obj(
-            ex.through_obj, subsys_hier=ex.subsys_hier, surviving_clks=surviving_clks_set, ex_id=ex.ex_id, issues=issues if dialect_name == DIALECTS[0] else []
+            ex.through_obj,
+            subsys_hier=ex.subsys_hier,
+            surviving_clks=surviving_clks_set,
+            ex_id=ex.ex_id,
+            issues=issues if dialect_name == DIALECTS[0] else [],
         )
         to_expr, to_aud = _resolve_exception_obj(
-            ex.to_obj, subsys_hier=ex.subsys_hier, surviving_clks=surviving_clks_set, ex_id=ex.ex_id, issues=issues if dialect_name == DIALECTS[0] else []
+            ex.to_obj,
+            subsys_hier=ex.subsys_hier,
+            surviving_clks=surviving_clks_set,
+            ex_id=ex.ex_id,
+            issues=issues if dialect_name == DIALECTS[0] else [],
         )
+        ex_idx += 1
+        setup_lines: list[str] = []
+        guard_vars: list[str] = []
         opts: list[str] = []
-        if f_expr:
-            opts.append(f"-from {f_expr}")
-        if th_expr:
-            opts.append(f"-through {th_expr}")
-        if to_expr:
-            opts.append(f"-to {to_expr}")
+        case_tgt = to_expr
 
+        for opt_flag, expr_val, aud_val, suffix in (
+            ("-from", f_expr, f_aud, "from"),
+            ("-through", th_expr, th_aud, "thru"),
+            ("-to", to_expr, to_aud, "to"),
+        ):
+            if not expr_val:
+                continue
+            if aud_val is not None:
+                vname = f"_ex_{suffix}_{ex_idx}"
+                setup_lines.append(f"set {vname} {expr_val}")
+                guard_vars.append(vname)
+                opts.append(f"{opt_flag} ${vname}")
+                if suffix == "to":
+                    case_tgt = f"${vname}"
+            else:
+                opts.append(f"{opt_flag} {expr_val}")
+
+        body_cmds: list[str] = []
         if ex.ex_type == "FP":
             if not opts:
-                sec8.append(f"# Skipped invalid FP exception '{ex.ex_id}' (no resolved target)")
+                sec8.append(
+                    f"# Skipped invalid FP exception '{ex.ex_id}' (no resolved target)"
+                )
             else:
-                flag = ex.value_or_sdc.strip() if ex.value_or_sdc.strip() in ("-hold", "-setup") else ""
-                cmd = " ".join(x for x in ["set_false_path", flag, *opts] if x)
-                sec8.append(hdr)
-                sec8.append(cmd)
+                flag = (
+                    ex.value_or_sdc.strip()
+                    if ex.value_or_sdc.strip() in ("-hold", "-setup")
+                    else ""
+                )
+                body_cmds.append(
+                    " ".join(x for x in ["set_false_path", flag, *opts] if x)
+                )
         elif ex.ex_type == "MCP":
             if not opts:
-                sec8.append(f"# Skipped invalid MCP exception '{ex.ex_id}' (no resolved target)")
+                sec8.append(
+                    f"# Skipped invalid MCP exception '{ex.ex_id}' (no resolved target)"
+                )
             else:
                 raw_v = ex.value_or_sdc.strip() or "2"
                 if ":" in raw_v:
@@ -1448,17 +1790,33 @@ def _compile_func_mode(
                 else:
                     su_n = int(raw_v)
                     ho_n = su_n - 1
-                sec8.append(hdr)
-                sec8.append(f"set_multicycle_path {su_n} -setup {' '.join(opts)}")
-                sec8.append(f"set_multicycle_path {ho_n} -hold {' '.join(opts)}")
-        elif ex.ex_type == "CASE":
-            if to_expr:
-                sec8.append(hdr)
-                sec8.append(f"set_case_analysis {ex.value_or_sdc.strip() or '0'} {to_expr}")
+                body_cmds.append(f"set_multicycle_path {su_n} -setup {' '.join(opts)}")
+                body_cmds.append(f"set_multicycle_path {ho_n} -hold {' '.join(opts)}")
+        elif ex.ex_type == "CASE" and case_tgt:
+            body_cmds.append(
+                f"set_case_analysis {ex.value_or_sdc.strip() or '0'} {case_tgt}"
+            )
+
+        if body_cmds:
+            sec8.append(hdr)
+            if guard_vars:
+                sec8.extend(setup_lines)
+                cond = " && ".join(f"[{dialect.sizeof} ${v}] > 0" for v in guard_vars)
+                sec8.append(f"if {{{cond}}} {{")
+                for cmd in body_cmds:
+                    sec8.append(f"    {cmd}")
+                sec8.append("}")
+                sec8.append(f"unset -nocomplain {' '.join(guard_vars)}")
+            else:
+                sec8.extend(body_cmds)
 
         for aq in (f_aud, th_aud, to_aud):
             if aq:
-                audit_items.append(AuditCheckItem(ex.ex_id, "EXCEPTION", aq, f"{ex.ex_type} {ex.reason}"))
+                audit_items.append(
+                    AuditCheckItem(
+                        ex.ex_id, "EXCEPTION", aq, f"{ex.ex_type} {ex.reason}"
+                    )
+                )
         exception_ledger.append(
             {
                 "id": ex.ex_id,
@@ -1482,14 +1840,22 @@ def _compile_func_mode(
             if not pads:
                 continue
             pad_list = " ".join(pads)
-            pad_expr = f"[get_ports {pads[0]}]" if len(pads) == 1 else f"[get_ports [list {pad_list}]]"
+            pad_expr = (
+                f"[get_ports {pads[0]}]"
+                if len(pads) == 1
+                else f"[get_ports [list {pad_list}]]"
+            )
             if pi.timing_type == "ASYNC":
                 sec9.append(f"# PAD_INTERFACE {pi.if_id} (ASYNC)")
                 if pi.direction in ("IN", "INOUT"):
-                    sec9.append(f"set_input_delay -clock [get_clocks vclk_async_io] 0.0 {pad_expr}")
+                    sec9.append(
+                        f"set_input_delay -clock [get_clocks vclk_async_io] 0.0 {pad_expr}"
+                    )
                     sec9.append(f"set_false_path -from {pad_expr}")
                 if pi.direction in ("OUT", "INOUT"):
-                    sec9.append(f"set_output_delay -clock [get_clocks vclk_async_io] 0.0 {pad_expr}")
+                    sec9.append(
+                        f"set_output_delay -clock [get_clocks vclk_async_io] 0.0 {pad_expr}"
+                    )
                     sec9.append(f"set_false_path -to {pad_expr}")
             elif pi.timing_type == "SYS_SYNC":
                 clk_name = (
@@ -1501,18 +1867,28 @@ def _compile_func_mode(
                 min_d = 0.0 if pi.min_delay_ns is None else pi.min_delay_ns
                 sec9.append(f"# PAD_INTERFACE {pi.if_id} (SYS_SYNC ref={clk_name})")
                 if pi.direction in ("IN", "INOUT"):
-                    sec9.append(f"set_input_delay -clock [get_clocks {clk_name}] -max {max_d:.4f} {pad_expr}")
-                    sec9.append(f"set_input_delay -clock [get_clocks {clk_name}] -min {min_d:.4f} {pad_expr}")
+                    sec9.append(
+                        f"set_input_delay -clock [get_clocks {clk_name}] -max {max_d:.4f} {pad_expr}"
+                    )
+                    sec9.append(
+                        f"set_input_delay -clock [get_clocks {clk_name}] -min {min_d:.4f} {pad_expr}"
+                    )
                 if pi.direction in ("OUT", "INOUT"):
-                    sec9.append(f"set_output_delay -clock [get_clocks {clk_name}] -max {max_d:.4f} {pad_expr}")
-                    sec9.append(f"set_output_delay -clock [get_clocks {clk_name}] -min {min_d:.4f} {pad_expr}")
+                    sec9.append(
+                        f"set_output_delay -clock [get_clocks {clk_name}] -max {max_d:.4f} {pad_expr}"
+                    )
+                    sec9.append(
+                        f"set_output_delay -clock [get_clocks {clk_name}] -min {min_d:.4f} {pad_expr}"
+                    )
             elif pi.timing_type == "TEMPLATE" and pi.template_name:
                 tpl_text = _load_template("io", pi.template_name, base_dir)
                 params = parse_kv_params(pi.template_params)
                 vclk = f"vclk_{pi.ref_clock}" if pi.use_vclk else pi.ref_clock
                 derived_pad = ""
                 if params.get("clk_sig"):
-                    cpads, _, _ = resolve_pinmux_signal(pmx_mf, mode.pinmux_scenario, params["clk_sig"])
+                    cpads, _, _ = resolve_pinmux_signal(
+                        pmx_mf, mode.pinmux_scenario, params["clk_sig"]
+                    )
                     derived_pad = cpads[0] if cpads else params["clk_sig"]
                 ref_per = solved.clock_periods_ns.get(pi.ref_clock, 10.0)
                 mapping = {
@@ -1530,9 +1906,15 @@ def _compile_func_mode(
 
         # Top async resets owned by parent
         if crg_mf is not None:
-            parent_rsts = [r.port for r in crg_mf.reset_inputs if r.owner_when_integrated == "parent" and r.port]
+            parent_rsts = [
+                r.port
+                for r in crg_mf.reset_inputs
+                if r.owner_when_integrated == "parent" and r.port
+            ]
             if parent_rsts:
-                sec9.append("# Top-level async resets (owner_when_integrated == parent)")
+                sec9.append(
+                    "# Top-level async resets (owner_when_integrated == parent)"
+                )
                 for rp in dict.fromkeys(parent_rsts):
                     sec9.append(f"set_false_path -from [get_ports {rp}]")
     else:
@@ -1544,11 +1926,19 @@ def _compile_func_mode(
                 if r.port:
                     excl_ports.append(r.port)
             for ci in crg_mf.clock_inputs:
-                if ci.get("port") and str(ci.get("source_pin_scope") or "").lower() in ("port", "external_top_in", ""):
+                if ci.get("port") and str(ci.get("source_pin_scope") or "").lower() in (
+                    "port",
+                    "external_top_in",
+                    "",
+                ):
                     excl_ports.append(str(ci["port"]))
-        for _clk, src in solved.clock_sources.items():
+        for src in solved.clock_sources.values():
             for t in src.get("targets") or []:
-                if isinstance(t, dict) and str(t.get("kind") or "").lower() == "port" and t.get("path"):
+                if (
+                    isinstance(t, dict)
+                    and str(t.get("kind") or "").lower() == "port"
+                    and t.get("path")
+                ):
                     excl_ports.append(str(t["path"]))
                 elif isinstance(t, dict) and t.get("port"):
                     excl_ports.append(str(t["port"]))
@@ -1570,7 +1960,11 @@ def _compile_func_mode(
             per = solved.clock_periods_ns.get(bb.ref_clock)
             is_all_other = bb.ports_or_all_other.strip().upper() == "ALL_OTHER"
             toks = bb.ports_or_all_other.replace(",", " ").split()
-            single_or_list = f"[get_ports {toks[0]}]" if len(toks) == 1 else f"[get_ports [list {' '.join(toks)}]]"
+            single_or_list = (
+                f"[get_ports {toks[0]}]"
+                if len(toks) == 1
+                else f"[get_ports [list {' '.join(toks)}]]"
+            )
             if bb.direction in ("IN", "INOUT"):
                 p_expr = (
                     dialect.remove_ports_expr("[all_inputs]", excl_all)
@@ -1580,9 +1974,13 @@ def _compile_func_mode(
                 imax = _resolve_budget_ns(bb.input_max, per)
                 imin = _resolve_budget_ns(bb.input_min, per)
                 if imax is not None:
-                    sec9.append(f"set_input_delay -clock [get_clocks {bb.ref_clock}] -max {imax:.4f} {p_expr}")
+                    sec9.append(
+                        f"set_input_delay -clock [get_clocks {bb.ref_clock}] -max {imax:.4f} {p_expr}"
+                    )
                 if imin is not None:
-                    sec9.append(f"set_input_delay -clock [get_clocks {bb.ref_clock}] -min {imin:.4f} {p_expr}")
+                    sec9.append(
+                        f"set_input_delay -clock [get_clocks {bb.ref_clock}] -min {imin:.4f} {p_expr}"
+                    )
             if bb.direction in ("OUT", "INOUT"):
                 p_expr = (
                     dialect.remove_ports_expr("[all_outputs]", excl_all)
@@ -1592,9 +1990,13 @@ def _compile_func_mode(
                 omax = _resolve_budget_ns(bb.output_max, per)
                 omin = _resolve_budget_ns(bb.output_min, per)
                 if omax is not None:
-                    sec9.append(f"set_output_delay -clock [get_clocks {bb.ref_clock}] -max {omax:.4f} {p_expr}")
+                    sec9.append(
+                        f"set_output_delay -clock [get_clocks {bb.ref_clock}] -max {omax:.4f} {p_expr}"
+                    )
                 if omin is not None:
-                    sec9.append(f"set_output_delay -clock [get_clocks {bb.ref_clock}] -min {omin:.4f} {p_expr}")
+                    sec9.append(
+                        f"set_output_delay -clock [get_clocks {bb.ref_clock}] -min {omin:.4f} {p_expr}"
+                    )
 
     # Combine all 9 sections
     all_body = "\n".join([*sec2, *sec3, *sec4, *sec5, *sec6, *sec7, *sec8, *sec9])
@@ -1612,7 +2014,9 @@ def _compile_func_mode(
         header.append(f"# Upstream Pinmux SHA256: {pmx_mf.sha256}")
     if dialect.unmanaged_header and f"if {{[{dialect.sizeof} " in all_body:
         header.append(dialect.unmanaged_header)
-    header.append("#==============================================================================")
+    header.append(
+        "#=============================================================================="
+    )
 
     sections: list[tuple[str, list[str]]] = [
         ("Section 1: Header & Provenance", header),
@@ -1644,7 +2048,9 @@ def _compile_func_mode(
     sdc_path.write_text("\n".join(out_lines), encoding="utf-8")
 
     cl_path = cl_dir / f"{mode_slug}_clocks.tcl"
-    cl_path.write_text(_emit_clock_list_tcl(cut_profile.name, mode.chip_mode, solved), encoding="utf-8")
+    cl_path.write_text(
+        _emit_clock_list_tcl(cut_profile.name, mode.chip_mode, solved), encoding="utf-8"
+    )
 
     audit_path: Path | None = None
     if emit_audit_script:
@@ -1750,7 +2156,9 @@ def _compile_dft_mode(
     case_text = "\n".join(case_lines) + "\n"
     for forbidden in ("create_clock ", "create_generated_clock ", "set_clock_groups "):
         if re.search(rf"(?m)^\s*{re.escape(forbidden)}", case_text):
-            raise ValueError(f"DFT case_{dft_mode}.sdc violated zero-clock rule (found '{forbidden.strip()}')")
+            raise ValueError(
+                f"DFT case_{dft_mode}.sdc violated zero-clock rule (found '{forbidden.strip()}')"
+            )
 
     case_path = dft_dir / f"case_{dft_mode}.sdc"
     case_path.write_text(case_text, encoding="utf-8")
@@ -1765,7 +2173,11 @@ def _compile_dft_mode(
             f"# Cut: {cut_profile.name} | DFT Mode: {dft_mode}",
             f"create_clock -name dft_scan_clk -period {scan_per:.4f} [get_ports {scan_port}]",
         ]
-        if dft_mode in ("atspeed_capture", "mbist") and spec.overview.atspeed_use_func_clks and func_root_clks:
+        if (
+            dft_mode in ("atspeed_capture", "mbist")
+            and spec.overview.atspeed_use_func_clks
+            and func_root_clks
+        ):
             names: list[str] = []
             for cname, per, tgt in func_root_clks:
                 b_lines.append(f"create_clock -name {cname} -period {per:.4f} {tgt}")
@@ -1844,7 +2256,11 @@ def resolve_cut_profiles(
     cli_cuts: dict[str, str] | None = None,
 ) -> list[CutProfile]:
     base_dir = spec.source_path.parent if spec.source_path else Path.cwd()
-    cuts_path = (base_dir / spec.overview.cuts_file).resolve() if spec.overview.cuts_file else None
+    cuts_path = (
+        (base_dir / spec.overview.cuts_file).resolve()
+        if spec.overview.cuts_file
+        else None
+    )
     if cuts_path is None:
         default_cuts = (base_dir / "cuts.yaml").resolve()
         if default_cuts.is_file():
@@ -1852,7 +2268,9 @@ def resolve_cut_profiles(
     profiles = parse_cuts_yaml(cuts_path)
     if cli_cut_name and cli_cuts:
         overrides = {norm_hier(k) or k: v.lower() for k, v in cli_cuts.items()}
-        profiles.append(CutProfile(name=cli_cut_name, default_view="rtl", overrides=overrides))
+        profiles.append(
+            CutProfile(name=cli_cut_name, default_view="rtl", overrides=overrides)
+        )
     return profiles
 
 
@@ -1875,7 +2293,14 @@ def build_project(
     profiles = resolve_cut_profiles(spec, cli_cut_name=cli_cut_name, cli_cuts=cli_cuts)
     active_modes = spec.active_modes()
     if not active_modes:
-        active_modes = [ModeRow(chip_mode="DEFAULT", crg_mode="default", pinmux_scenario="FUNC_BASE", active=True)]
+        active_modes = [
+            ModeRow(
+                chip_mode="DEFAULT",
+                crg_mode="default",
+                pinmux_scenario="FUNC_BASE",
+                active=True,
+            )
+        ]
 
     cuts_out: dict[str, CutBuildResult] = {}
     all_active_scopes: list[ActiveCutScope] = []
@@ -1952,7 +2377,9 @@ def build_project(
                             seen_downgraded.add(k)
                             cut_res.dynamically_downgraded_hw_reqs.append(dw)
 
-            func_roots = _extract_func_root_clocks(crg_mf, crg_hp, pruned_crgs, pruned_shared_union)
+            func_roots = _extract_func_root_clocks(
+                crg_mf, crg_hp, pruned_crgs, pruned_shared_union
+            )
             for dm in DFT_MODES:
                 d_res = _compile_dft_mode(
                     spec=spec,
@@ -2041,7 +2468,9 @@ def build_project(
                     "clock_list": str(mres.clock_list_path.relative_to(out_dir)),
                 }
                 if mres.audit_script_path is not None:
-                    entry["audit_script"] = str(mres.audit_script_path.relative_to(out_dir))
+                    entry["audit_script"] = str(
+                        mres.audit_script_path.relative_to(out_dir)
+                    )
                 elif cres.func_modes.get(DIALECTS[0], {}).get(mname):
                     ref_ap = cres.func_modes[DIALECTS[0]][mname].audit_script_path
                     if ref_ap is not None:
