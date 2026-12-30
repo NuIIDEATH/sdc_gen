@@ -11,7 +11,17 @@
   </picture>
 </p>
 
-`soc_sdc` 将结构化 **8-Sheet Excel** 或 **LLM 友好 `spec.yaml`** 时序规范——结合上游 `soc_crg`（v1.2+）、`pinmux_gen`（v1.3+）清单与嵌套子系统交付件——单次静态编译为面向 **Synopsys**、**Cadence** 与 **Vivado** 的确定性、全静态 `.sdc` 约束包。
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
+  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
+  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
+  <img src="https://img.shields.io/badge/tests-43%20passed-16a34a?style=flat-square" alt="43 tests passed">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
+</p>
+
+`soc_sdc` 是一款纯 Python 实现的 **编译期静态 SoC / 子系统时序约束编译器**。它以结构化 **8-Sheet Excel** 或 **LLM 友好 `spec.yaml`** 为入口，结合 Git 文本规则（`cuts.yaml`、`cdc_rules.yaml`、`exceptions/*.sdc`）、上游 `soc_crg`（v1.2+）与 `pinmux_gen`（v1.3+）清单以及嵌套子系统交付件，单次构建即可一次性产出面向 **Synopsys**、**Cadence** 与 **Vivado** 的确定性、全静态、零运行时 Tcl 约束包。
 
 <p align="center">
   <picture>
@@ -21,26 +31,15 @@
   </picture>
 </p>
 
-## 快速上手
+## 整体架构
 
-环境要求：Python 3.10+（本地沙箱校验可选 `tclsh`）。
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-```
-
-创建新项目模板，或直接编译自带 SoC 示例：
-
-```bash
-# 1. 初始化项目规范（可选带下拉校验的 Excel 或 LLM 友好 YAML）
-soc_sdc init-template --scope chip_top -o work/soc_top_sdc.xlsx
-soc_sdc init-template --scope chip_top --format yaml -o work/soc_top_sdc.yaml
-
-# 2. 静态门禁检查并一次性编译三套方言（synopsys/、cadence/、vivado/）+ physical/ + audit/
-soc_sdc lint  examples/v2_demo/soc_top_sdc.xlsx --strict
-soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture_pipeline.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/architecture_pipeline_light.png">
+    <img src="./docs/assets/architecture_pipeline_light.png" width="100%" alt="soc_sdc v2.0 编译流水线架构图：从 Excel/YAML 与上游 CRG/Pinmux 清单到三方言静态签核包。">
+  </picture>
+</p>
 
 <p align="center">
   <picture>
@@ -50,18 +49,39 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
   </picture>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/workflow-board.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/workflow-board.svg">
-    <img src="./assets/readme/zh/workflow-board.svg" width="100%" alt="soc_sdc 三阶段编译流水线：输入规范、编译期裁剪求解与三家 EDA 静态签核包。">
-  </picture>
-</p>
+## 快速上手与简明用法
 
-- **一次构建输出三套方言**：自动生成对称的 `synopsys/`、`cadence/`、`vivado/` 目录，完整适配三家原生引脚/单元过滤属性、`-datapath_only` / `-ignore_clock_latency` 及虚拟时钟安全的物理阶段脚本。
-- **任意深度 ETM / ILM / RTL 切面**：通过 `cuts.yaml` 或命令行 `--cut u_npu_sub=etm` 自由混搭切面；自动裁剪死 CRG 与死时钟、无损重发存活共享根时钟，静态拦截 ETM 反向出钟（`SOC-L13`）。
-- **一等公民 DFT 与后端交接**：输出 5 模式零时钟 DFT 底座（`stuckat_*`、`atspeed_*`、`mbist`）、静态 `clock_lists/`、兼容 Innovus MMMC 交互模式的 `physical/stage_{pre,post}_cts.tcl` 以及真网表自检脚本 `audit/pt_tempus_self_check_*.tcl`。
-- **老旧第三方 IP 接入**：`soc_sdc import-raw-sdc` 离线注入层次前缀（安全处理嵌套 `[list ...]` 与总线下标），并在跨作用域危险语句上方标记 `# FIXME_REVIEW`。
+环境要求：Python 3.10+（本地沙箱校验可选 `tclsh`）。
+
+```bash
+# 安装
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+# 1. 初始化项目规范（可选带下拉校验的 8-Sheet Excel 或 LLM 友好 YAML）
+soc_sdc init-template --scope chip_top -o work/soc_top_sdc.xlsx
+soc_sdc init-template --scope chip_top --format yaml -o work/soc_top_sdc.yaml
+
+# 2. 静态门禁检查并一次性编译三套方言（synopsys/、cadence/、vivado/）
+soc_sdc lint  examples/v2_demo/soc_top_sdc.xlsx --strict
+soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
+
+# 3. 命令行即时覆盖分区切面（rtl / ilm / etm）
+soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc \
+  --cut-name adhoc_etm --cut u_npu_sub=etm --cut u_peri_sub=ilm
+```
+
+### CLI 子命令速查
+
+| 命令 | 用途 |
+| :--- | :--- |
+| `soc_sdc init-template --scope chip_top\|subsys [--format xlsx\|yaml] -o <out>` | 初始化 Excel 或 YAML 模板 + `cuts.yaml`、`cdc_rules.yaml`、`exceptions/` 脚手架 |
+| `soc_sdc build <spec.xlsx\|spec.yaml> -o <out_dir> [--strict] [--cut ...]` | 一次编译三方言静态 SDC、5 模式 DFT、`clock_lists/`、`physical/`、`audit/`、`manifest.yaml` |
+| `soc_sdc lint <spec.xlsx\|spec.yaml> [--strict] [--cut ...]` | 仅跑 `SOC-L01`–`SOC-L15` 静态签核门禁（适合 CI PR Gate） |
+| `soc_sdc yaml2xlsx <spec.yaml> -o <spec.xlsx> [--inline]` | 将 LLM/Git `spec.yaml` 转为带样式与下拉校验的 8-Sheet Excel |
+| `soc_sdc xlsx2yaml <spec.xlsx> -o <spec.yaml> [--inline]` | 将 8-Sheet Excel 无损导出回规范 `spec.yaml` |
+| `soc_sdc diff <old> <new> [--format text\|md\|json] [-o <report>] [--exit-code]` | 专用签核评审 Diff（支持 `.xlsx`/`.yaml` 跨格式对比或两个编译目录对比） |
+| `soc_sdc import-raw-sdc <vendor.sdc> --hier <path> -o <out.sdc>` | 离线给第三方裸 `.sdc` 注入层次前缀并标记 `# FIXME_REVIEW` |
 
 <p align="center">
   <picture>
@@ -71,22 +91,36 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
   </picture>
 </p>
 
-支持在 8-Sheet Excel 与规范 `spec.yaml` 之间无损双向互转，并通过专用语义 Diff 快速完成签核评审：
+## 截图与效果预览
+
+### 1. 双轨录入：8-Sheet Excel ⇄ LLM 原生 `spec.yaml`
+
+<p align="center">
+  <img src="./docs/assets/excel_8sheet_preview.png" width="100%" alt="8-Sheet Excel 表单与规范 spec.yaml 双轨预览截图。">
+</p>
+
+### 2. 静态编译、无损互转与签核评审 Diff（`soc_sdc diff`）
 
 ```bash
-# Excel 与 YAML 双向无损互转
-soc_sdc xlsx2yaml work/soc_top_sdc.xlsx -o work/soc_top_sdc.yaml
-soc_sdc yaml2xlsx work/soc_top_sdc.yaml -o work/soc_top_sdc.xlsx
-
-# 专用签核评审 Diff（支持 .xlsx/.yaml 跨格式对比 或 两个编译产物目录对比）
-soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o review_diff.md
+soc_sdc xlsx2yaml examples/v2_demo/soc_top_sdc.xlsx -o work/soc_top_edited.yaml
+soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_edited.yaml --format md -o review_diff.md
 ```
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/diff-proof.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/diff-proof.svg">
-    <img src="./assets/readme/zh/diff-proof.svg" width="100%" alt="soc_sdc diff 实测输出示例：展示时钟周期与新增 false path 的 HIGH 风险标记及 SOC-L05/L07 评审提醒。">
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cli_build_and_diff.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cli_build_and_diff_light.png">
+    <img src="./docs/assets/cli_build_and_diff_light.png" width="100%" alt="soc_sdc build --strict、xlsx2yaml 与 soc_sdc diff 终端输出截图，展示 HIGH 风险标记与 SOC-L05/L07 提示。">
+  </picture>
+</p>
+
+### 3. 任意深度切面裁剪与 4 锚点 CRG 状态机（`tapeout_mix`）
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cut_pruning_flow.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cut_pruning_flow_light.png">
+    <img src="./docs/assets/cut_pruning_flow_light.png" width="100%" alt="任意深度切面裁剪流程示意图：展示 RTL/ILM/ETM 分区、4 锚点状态机与 9 段静态 SDC 顺序。">
   </picture>
 </p>
 
@@ -94,8 +128,8 @@ soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o revi
 
 | 文档 | 简体中文 | English |
 | :--- | :--- | :--- |
-| **用户手册** — CLI、8-Sheet Excel、`spec.yaml`、切面、EDA 接入、`SOC-L01`–`SOC-L15` | [docs/user_guide_zh.md](./docs/user_guide_zh.md) | [docs/user_guide_en.md](./docs/user_guide_en.md) |
-| **开发文档** — 架构、IR 模型、4 锚点状态机、求解器、二次扩展、测试体系 | [docs/dev_guide_zh.md](./docs/dev_guide_zh.md) | [docs/dev_guide_en.md](./docs/dev_guide_en.md) |
+| **用户手册** — 完整 CLI、8-Sheet 填表、`spec.yaml`、切面、PT/Tempus/Innovus/Vivado 接入、`SOC-L01`–`SOC-L15` | [docs/user_guide_zh.md](./docs/user_guide_zh.md) | [docs/user_guide_en.md](./docs/user_guide_en.md) |
+| **开发文档** — 内部架构、IR 模型、4 锚点状态机、3-Bucket 求解器、二次扩展、14 组测试体系 | [docs/dev_guide_zh.md](./docs/dev_guide_zh.md) | [docs/dev_guide_en.md](./docs/dev_guide_en.md) |
 
 ## 开源协议
 

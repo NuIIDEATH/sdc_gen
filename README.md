@@ -11,7 +11,17 @@
   </picture>
 </p>
 
-`soc_sdc` compiles structured **8-sheet Excel** or **LLM-friendly `spec.yaml`** timing specs—together with upstream `soc_crg` (v1.2+), `pinmux_gen` (v1.3+), and nested subsystem handoffs—into flat, deterministic `.sdc` packages for **Synopsys**, **Cadence**, and **Vivado** in one build.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
+  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
+  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
+  <img src="https://img.shields.io/badge/tests-43%20passed-16a34a?style=flat-square" alt="43 tests passed">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
+</p>
+
+`soc_sdc` is a pure-Python **compile-time static SDC compiler** for SoC and subsystem timing signoff. It consumes structured **8-sheet Excel** workbooks or **LLM-friendly `spec.yaml`**, Git-managed text rules (`cuts.yaml`, `cdc_rules.yaml`, `exceptions/*.sdc`), upstream `soc_crg` (v1.2+) and `pinmux_gen` (v1.3+) manifests, and nested subsystem handoffs to emit deterministic, flat, zero-runtime-Tcl constraints for **Synopsys**, **Cadence**, and **Vivado** in a single build.
 
 <p align="center">
   <picture>
@@ -21,26 +31,15 @@
   </picture>
 </p>
 
-## Quick Start
+## Architecture
 
-Requires Python 3.10+ (`tclsh` optional for local sandbox checks).
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-```
-
-Start a new project or build the bundled SoC example:
-
-```bash
-# 1. Create a starter spec (choose styled Excel or LLM-friendly YAML)
-soc_sdc init-template --scope chip_top -o work/soc_top_sdc.xlsx
-soc_sdc init-template --scope chip_top --format yaml -o work/soc_top_sdc.yaml
-
-# 2. Lint and compile all 3 dialects (synopsys/, cadence/, vivado/) + physical/ + audit/
-soc_sdc lint  examples/v2_demo/soc_top_sdc.xlsx --strict
-soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture_pipeline.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/architecture_pipeline_light.png">
+    <img src="./docs/assets/architecture_pipeline_light.png" width="100%" alt="soc_sdc v2.0 compilation pipeline architecture from Excel/YAML inputs and upstream CRG/Pinmux manifests to 3-dialect static outputs.">
+  </picture>
+</p>
 
 <p align="center">
   <picture>
@@ -50,18 +49,39 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
   </picture>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/workflow-board.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/workflow-board.svg">
-    <img src="./assets/readme/en/workflow-board.svg" width="100%" alt="soc_sdc three-stage pipeline: Author and Inputs, Static Cut Engine and 3-Bucket Solver, and Signoff Outputs for Synopsys, Cadence, and Vivado.">
-  </picture>
-</p>
+## Quick Start & Usage
 
-- **Three dialects from one build**: Emits symmetric `synopsys/`, `cadence/`, and `vivado/` constraint trees with native pin/cell filter attributes, `-datapath_only` vs `-ignore_clock_latency`, and virtual-clock-safe physical stage scripts.
-- **Any-depth ETM / ILM / RTL cuts**: Mix flat RTL, ILM, and black-box ETM partitions in `cuts.yaml` or via `--cut u_npu_sub=etm`. Dead CRG instances and clocks are pruned cleanly, surviving shared roots are re-emitted without regex patching, and ETM reverse clock-outs are caught statically (`SOC-L13`).
-- **First-class DFT & backend handoff**: Generates 5 zero-clock DFT case bases (`stuckat_*`, `atspeed_*`, `mbist`), static `clock_lists/`, Innovus-MMMC-safe `physical/stage_{pre,post}_cts.tcl`, and gate-level `audit/pt_tempus_self_check_*.tcl`.
-- **Legacy IP onboarding**: `soc_sdc import-raw-sdc` prefixes vendor `.sdc` files offline (handling nested `[list ...]` and bus indices) and flags cross-scope commands for review.
+Requires Python 3.10+ (`tclsh` optional for local sandbox checks).
+
+```bash
+# Install
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+# 1. Initialize a fresh spec (choose styled 8-sheet Excel or LLM-friendly YAML)
+soc_sdc init-template --scope chip_top -o work/soc_top_sdc.xlsx
+soc_sdc init-template --scope chip_top --format yaml -o work/soc_top_sdc.yaml
+
+# 2. Run static signoff lint & compile all 3 dialects (synopsys/, cadence/, vivado/)
+soc_sdc lint  examples/v2_demo/soc_top_sdc.xlsx --strict
+soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
+
+# 3. Override partition cuts on the fly from CLI (rtl / ilm / etm)
+soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc \
+  --cut-name adhoc_etm --cut u_npu_sub=etm --cut u_peri_sub=ilm
+```
+
+### CLI Commands at a Glance
+
+| Command | Purpose |
+| :--- | :--- |
+| `soc_sdc init-template --scope chip_top\|subsys [--format xlsx\|yaml] -o <out>` | Generate starter Excel or YAML spec + `cuts.yaml`, `cdc_rules.yaml`, `exceptions/` scaffolds |
+| `soc_sdc build <spec.xlsx\|spec.yaml> -o <out_dir> [--strict] [--cut ...]` | Compile 3-dialect static SDCs, 5 DFT modes, `clock_lists/`, `physical/`, `audit/`, `manifest.yaml` |
+| `soc_sdc lint <spec.xlsx\|spec.yaml> [--strict] [--cut ...]` | Run `SOC-L01`–`SOC-L15` static gate checks without writing build outputs |
+| `soc_sdc yaml2xlsx <spec.yaml> -o <spec.xlsx> [--inline]` | Convert LLM/Git `spec.yaml` to styled, dropdown-validated 8-sheet Excel |
+| `soc_sdc xlsx2yaml <spec.xlsx> -o <spec.yaml> [--inline]` | Export 8-sheet Excel losslessly back to canonical `spec.yaml` |
+| `soc_sdc diff <old> <new> [--format text\|md\|json] [-o <report>] [--exit-code]` | Semantic signoff review diff across `.xlsx`/`.yaml` specs or compiled build directories |
+| `soc_sdc import-raw-sdc <vendor.sdc> --hier <path> -o <out.sdc>` | Offline hierarchy prefixer & `# FIXME_REVIEW` scanner for legacy vendor IP `.sdc` |
 
 <p align="center">
   <picture>
@@ -71,22 +91,36 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
   </picture>
 </p>
 
-Edit constraints in styled 8-sheet Excel or author directly in canonical `spec.yaml`, convert losslessly in either direction, and review changes with key-aligned risk tagging:
+## Visual Screenshots & Previews
+
+### 1. Dual-Track Authoring: Styled 8-Sheet Excel ⇄ LLM-Native `spec.yaml`
+
+<p align="center">
+  <img src="./docs/assets/excel_8sheet_preview.png" width="100%" alt="Side-by-side preview of the styled 8-sheet Excel workbook with dropdown validations and lossless canonical spec.yaml.">
+</p>
+
+### 2. Static Build, Lossless Conversion & Signoff Review Diff (`soc_sdc diff`)
 
 ```bash
-# Lossless bidirectional conversion between Excel and YAML
-soc_sdc xlsx2yaml work/soc_top_sdc.xlsx -o work/soc_top_sdc.yaml
-soc_sdc yaml2xlsx work/soc_top_sdc.yaml -o work/soc_top_sdc.xlsx
-
-# Semantic signoff diff (compare .xlsx/.yaml specs OR two compiled build directories)
-soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o review_diff.md
+soc_sdc xlsx2yaml examples/v2_demo/soc_top_sdc.xlsx -o work/soc_top_edited.yaml
+soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_edited.yaml --format md -o review_diff.md
 ```
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/en/dark/diff-proof.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/en/diff-proof.svg">
-    <img src="./assets/readme/en/diff-proof.svg" width="100%" alt="Real soc_sdc diff output showing HIGH impact tags on clock period and new false path changes with SOC-L05 and SOC-L07 review reminders.">
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cli_build_and_diff.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cli_build_and_diff_light.png">
+    <img src="./docs/assets/cli_build_and_diff_light.png" width="100%" alt="Terminal screenshot showing soc_sdc build --strict, xlsx2yaml conversion, and soc_sdc diff output with HIGH impact tags and SOC-L05/L07 reminders.">
+  </picture>
+</p>
+
+### 3. Any-Depth Cut Profile & 4-Anchor CRG Pruning (`tapeout_mix`)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cut_pruning_flow.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cut_pruning_flow_light.png">
+    <img src="./docs/assets/cut_pruning_flow_light.png" width="100%" alt="Any-depth Cut Profile pruning diagram illustrating RTL, ILM, and ETM partitions, 4-anchor CRG state machine, and 9-section static SDC ordering.">
   </picture>
 </p>
 
@@ -94,8 +128,8 @@ soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o revi
 
 | Guide | English | 简体中文 |
 | :--- | :--- | :--- |
-| **User Manual** — CLI, 8-sheet Excel, `spec.yaml`, cuts, EDA integration, `SOC-L01`–`SOC-L15` | [docs/user_guide_en.md](./docs/user_guide_en.md) | [docs/user_guide_zh.md](./docs/user_guide_zh.md) |
-| **Developer Guide** — Architecture, IR, 4-anchor state machine, solver, extensions, tests | [docs/dev_guide_en.md](./docs/dev_guide_en.md) | [docs/dev_guide_zh.md](./docs/dev_guide_zh.md) |
+| **User Manual** — Full CLI, 8-sheet Excel, `spec.yaml`, cuts, PrimeTime/Tempus/Innovus/Vivado integration, `SOC-L01`–`SOC-L15` | [docs/user_guide_en.md](./docs/user_guide_en.md) | [docs/user_guide_zh.md](./docs/user_guide_zh.md) |
+| **Developer Guide** — Architecture, IR dataclasses, 4-anchor state machine, 3-bucket solver, extensions, 14-suite tests | [docs/dev_guide_en.md](./docs/dev_guide_en.md) | [docs/dev_guide_zh.md](./docs/dev_guide_zh.md) |
 
 ## License
 
