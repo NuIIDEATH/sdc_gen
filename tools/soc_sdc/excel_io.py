@@ -389,7 +389,7 @@ def _get_cell(row: list[Any], idx: int) -> Any:
     return row[idx] if idx < len(row) else None
 
 
-def parse_excel(path: Path) -> SocSdcSpec:
+def parse_excel(path: Path, *, expand_includes: bool = True) -> SocSdcSpec:
     """Parse an 8-sheet soc_sdc v2.0 Excel workbook into SocSdcSpec."""
     path = Path(path).resolve()
     if not path.is_file():
@@ -572,11 +572,30 @@ def parse_excel(path: Path) -> SocSdcSpec:
         rtype = (_cell_str(_get_cell(row, 1)) or "BRIDGE").upper()
         ref_val = _cell_str(_get_cell(row, 6))
         if rtype == "INCLUDE":
-            inc_path = (path.parent / ref_val).resolve()
-            included_files.append(str(inc_path))
-            cdc_rules.extend(
-                parse_cdc_rules_yaml(inc_path, origin="top", subsys_hier="")
-            )
+            if expand_includes:
+                inc_path = (path.parent / ref_val).resolve()
+                included_files.append(str(inc_path))
+                cdc_rules.extend(
+                    parse_cdc_rules_yaml(inc_path, origin="top", subsys_hier="")
+                )
+            else:
+                cdc_rules.append(
+                    CdcRuleSpec(
+                        rule_id=_cell_str(_get_cell(row, 0)),
+                        rule_type="INCLUDE",
+                        mode_scope=_cell_str(_get_cell(row, 2)) or "ALL",
+                        view_scope=(_cell_str(_get_cell(row, 3)) or "INTERNAL").upper(),
+                        src_clk=_cell_str(_get_cell(row, 4)),
+                        dst_clk=_cell_str(_get_cell(row, 5)),
+                        ref_or_template_or_file=ref_val,
+                        target_pattern=_cell_str(_get_cell(row, 7)),
+                        stages=_cell_int(_get_cell(row, 8), 2),
+                        margin=_cell_float_opt(_get_cell(row, 9)),
+                        bus_factor=_cell_float_opt(_get_cell(row, 10)),
+                        owner=_cell_str(_get_cell(row, 11)),
+                        reason=_cell_str(_get_cell(row, 12)),
+                    )
+                )
             continue
         margin_v = _cell_float_opt(_get_cell(row, 9))
         bus_v = _cell_float_opt(_get_cell(row, 10))
@@ -604,12 +623,29 @@ def parse_excel(path: Path) -> SocSdcSpec:
         ex_type = (_cell_str(_get_cell(row, 1)) or "FP").upper()
         val_or_sdc = _cell_str(_get_cell(row, 8))
         if ex_type == "FILE":
-            ex_path = (path.parent / val_or_sdc).resolve()
-            included_files.append(str(ex_path))
-            parsed_exs, _raw = parse_exceptions_sdc(
-                ex_path, origin="top", subsys_hier=""
-            )
-            exceptions.extend(parsed_exs)
+            if expand_includes:
+                ex_path = (path.parent / val_or_sdc).resolve()
+                included_files.append(str(ex_path))
+                parsed_exs, _raw = parse_exceptions_sdc(
+                    ex_path, origin="top", subsys_hier=""
+                )
+                exceptions.extend(parsed_exs)
+            else:
+                exceptions.append(
+                    ExceptionSpec(
+                        ex_id=_cell_str(_get_cell(row, 0)),
+                        ex_type="FILE",
+                        mode_scope=_cell_str(_get_cell(row, 2)) or "ALL",
+                        stage_scope=(_cell_str(_get_cell(row, 3)) or "ALL").upper(),
+                        view_scope=(_cell_str(_get_cell(row, 4)) or "INTERNAL").upper(),
+                        from_obj=_cell_str(_get_cell(row, 5)),
+                        through_obj=_cell_str(_get_cell(row, 6)),
+                        to_obj=_cell_str(_get_cell(row, 7)),
+                        value_or_sdc=val_or_sdc,
+                        owner=_cell_str(_get_cell(row, 9)),
+                        reason=_cell_str(_get_cell(row, 10)),
+                    )
+                )
             continue
         exceptions.append(
             ExceptionSpec(
@@ -657,3 +693,205 @@ def parse_excel(path: Path) -> SocSdcSpec:
         spec_sha256=_sha256_file(path),
         included_files=included_files,
     )
+
+
+def _bool_cell(val: bool) -> str:
+    return "TRUE" if val else "FALSE"
+
+
+def write_excel_from_spec(spec: SocSdcSpec, path: Path) -> Path:
+    """Write a complete styled 8-sheet Excel workbook from an in-memory SocSdcSpec."""
+    out_path = Path(path)
+    scope_u = spec.overview.scope.strip().upper()
+    write_template_excel(out_path, scope=scope_u)
+
+    wb = openpyxl.load_workbook(out_path)
+    ov = spec.overview
+
+    # Sheet 1: 1_Overview KV + MODE_MATRIX
+    ws1 = wb["1_Overview"]
+    dft_map_str = ",".join(f"{k}:{v}" for k, v in ov.dft_pinmux_mode_map.items())
+    kv_updates: dict[str, Any] = {
+        "chip_name": ov.chip_name,
+        "scope": scope_u,
+        "top_module": ov.top_module,
+        "cdc_default_max_delay": ov.cdc_default_max_delay,
+        "cdc_sync_margin": ov.cdc_sync_margin,
+        "cuts_file": ov.cuts_file,
+        "dft_no_scan_en": _bool_cell(ov.dft_no_scan_en),
+        "dft_pinmux_mode_map": dft_map_str,
+        "dft_emit_basic_clks": _bool_cell(ov.dft_emit_basic_clks),
+        "scan_clk_port": ov.scan_clk_port,
+        "scan_clk_period_ns": ov.scan_clk_period_ns,
+        "atspeed_use_func_clks": _bool_cell(ov.atspeed_use_func_clks),
+        "strip_internal_anchors": _bool_cell(ov.strip_internal_anchors),
+    }
+    mm_hdr_row = None
+    for r_idx in range(2, ws1.max_row + 1):
+        c0 = _cell_str(ws1.cell(r_idx, 1).value)
+        if c0.upper().startswith("# SECTION: MODE_MATRIX"):
+            mm_hdr_row = r_idx + 1
+            break
+        if c0.lower() in kv_updates:
+            ws1.cell(r_idx, 2, kv_updates[c0.lower()])
+
+    if mm_hdr_row is not None:
+        # Clear default example row(s) after MODE_MATRIX header
+        if ws1.max_row > mm_hdr_row:
+            ws1.delete_rows(mm_hdr_row + 1, ws1.max_row - mm_hdr_row)
+        for m_idx, mr in enumerate(spec.modes, 1):
+            r = mm_hdr_row + m_idx
+            ws1.cell(r, 1, mr.chip_mode)
+            ws1.cell(r, 2, mr.crg_mode)
+            ws1.cell(r, 3, mr.pinmux_scenario)
+            ws1.cell(r, 4, _bool_cell(mr.active))
+            ws1.cell(r, 5, mr.description)
+
+    # Sheet 2: 2_Instances
+    ws2 = wb["2_Instances"]
+    for inst in spec.instances:
+        ws2.append(
+            [
+                inst.inst_id,
+                inst.inst_type,
+                inst.hier_path,
+                inst.parent_inst,
+                inst.manifest_or_file,
+                inst.integration_mode,
+                inst.hier_var_name,
+                inst.default_cut,
+                inst.notes,
+            ]
+        )
+
+    # Sheet 3: 3_Macro_Clocks
+    ws3 = wb["3_Macro_Clocks"]
+    for mc in spec.macro_clocks:
+        ws3.append(
+            [
+                mc.clk_name,
+                mc.inst_id,
+                mc.target_type,
+                mc.rel_pin_or_port,
+                mc.period_ns,
+                mc.duty_pct,
+                mc.domain,
+                mc.mode_scope,
+                mc.cut_scope,
+                mc.notes,
+            ]
+        )
+
+    # Sheet 4: 4_Links
+    ws4 = wb["4_Links"]
+    for lk in spec.links:
+        ws4.append(
+            [
+                lk.link_id,
+                lk.kind,
+                lk.mode_scope,
+                lk.view_scope,
+                lk.crg_inst,
+                lk.crg_signal,
+                lk.peer_clk_or_pattern,
+                lk.owner,
+                lk.reason,
+            ]
+        )
+
+    # Sheet 5: 5_IO_Timing
+    ws5 = wb["5_IO_Timing"]
+    if scope_u == "SUBSYS":
+        for bb in spec.boundary_budgets:
+            ws5.append(
+                [
+                    bb.rule_id,
+                    bb.direction,
+                    bb.ports_or_all_other,
+                    bb.ref_clock,
+                    _bool_cell(bb.is_virtual),
+                    bb.input_max,
+                    bb.input_min,
+                    bb.output_max,
+                    bb.output_min,
+                    bb.mode_scope,
+                    bb.notes,
+                ]
+            )
+    else:
+        for pi in spec.pad_interfaces:
+            ws5.append(
+                [
+                    pi.if_id,
+                    pi.signal_or_pad,
+                    pi.direction,
+                    pi.mode_scope,
+                    pi.timing_type,
+                    pi.ref_clock,
+                    _bool_cell(pi.use_vclk),
+                    pi.max_delay_ns,
+                    pi.min_delay_ns,
+                    pi.derived_clk_signal,
+                    pi.template_name,
+                    pi.template_params,
+                    pi.notes,
+                ]
+            )
+
+    # Sheet 6: 6_CDC
+    ws6 = wb["6_CDC"]
+    for rule in spec.cdc_rules:
+        ws6.append(
+            [
+                rule.rule_id,
+                rule.rule_type,
+                rule.mode_scope,
+                rule.view_scope,
+                rule.src_clk,
+                rule.dst_clk,
+                rule.ref_or_template_or_file,
+                rule.target_pattern,
+                rule.stages,
+                rule.margin,
+                rule.bus_factor,
+                rule.owner,
+                rule.reason,
+            ]
+        )
+
+    # Sheet 7: 7_Exceptions
+    ws7 = wb["7_Exceptions"]
+    for ex in spec.exceptions:
+        ws7.append(
+            [
+                ex.ex_id,
+                ex.ex_type,
+                ex.mode_scope,
+                ex.stage_scope,
+                ex.view_scope,
+                ex.from_obj,
+                ex.through_obj,
+                ex.to_obj,
+                ex.value_or_sdc,
+                ex.owner,
+                ex.reason,
+            ]
+        )
+
+    # Sheet 8: 8_Clock_Groups
+    ws8 = wb["8_Clock_Groups"]
+    for cg in spec.clock_groups:
+        ws8.append(
+            [
+                cg.rule_id,
+                cg.relation,
+                cg.mode_scope,
+                cg.group_a,
+                cg.group_b,
+                cg.notes,
+            ]
+        )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out_path)
+    return out_path

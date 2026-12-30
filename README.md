@@ -17,12 +17,13 @@
 4. [Quick Start](#4-quick-start)
 5. [Detailed Usage Guide](#5-detailed-usage-guide)
    - [5.1 CLI Command Reference](#51-cli-command-reference)
-   - [5.2 End-to-End Hierarchical Workflow (SUBSYS, RAW_IP, CHIP_TOP)](#52-end-to-end-hierarchical-workflow-subsys-raw_ip-chip_top)
-   - [5.3 Authoring the 8-Sheet Excel Specification](#53-authoring-the-8-sheet-excel-specification)
-   - [5.4 Authoring Git-Managed Text Rules & Custom Templates](#54-authoring-git-managed-text-rules--custom-templates)
-   - [5.5 Cut Profiles (`cuts.yaml`) & Ad-Hoc CLI Overrides](#55-cut-profiles-cutsyaml--ad-hoc-cli-overrides)
-   - [5.6 Consuming Outputs in PrimeTime, Tempus, and Vivado](#56-consuming-outputs-in-primetime-tempus-and-vivado)
-   - [5.7 Running Real-Netlist Signoff Self-Check](#57-running-real-netlist-signoff-self-check)
+   - [5.2 LLM-Friendly YAML Spec, Bidirectional Conversion & Review Diff](#52-llm-friendly-yaml-spec-bidirectional-conversion--review-diff)
+   - [5.3 End-to-End Hierarchical Workflow (SUBSYS, RAW_IP, CHIP_TOP)](#53-end-to-end-hierarchical-workflow-subsys-raw_ip-chip_top)
+   - [5.4 Authoring the 8-Sheet Excel Specification](#54-authoring-the-8-sheet-excel-specification)
+   - [5.5 Authoring Git-Managed Text Rules & Custom Templates](#55-authoring-git-managed-text-rules--custom-templates)
+   - [5.6 Cut Profiles (`cuts.yaml`) & Ad-Hoc CLI Overrides](#56-cut-profiles-cutsyaml--ad-hoc-cli-overrides)
+   - [5.7 Consuming Outputs in PrimeTime, Tempus, and Vivado](#57-consuming-outputs-in-primetime-tempus-and-vivado)
+   - [5.8 Running Real-Netlist Signoff Self-Check](#58-running-real-netlist-signoff-self-check)
 6. [Output Directory Layout & `manifest.yaml` v2.0](#6-output-directory-layout--manifestyaml-v20)
 7. [Static Linter Rules (`SOC-L01` – `SOC-L15`)](#7-static-linter-rules-soc-l01--soc-l15)
 8. [Testing & Verification](#8-testing--verification)
@@ -201,13 +202,16 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc_sdc --strict
 
 ### 5.1 CLI Command Reference
 
-`soc_sdc` provides four subcommands:
+`soc_sdc` provides seven subcommands:
 
 | Command | Purpose | Exit Code |
 | :--- | :--- | :--- |
-| `soc_sdc init-template --scope chip_top\|subsys -o <spec.xlsx>` | Generates styled 8-sheet Excel workbook with dropdown validations plus companion `cuts.yaml` (`chip_top` only), `cdc_rules.yaml`, and `exceptions/README_example.sdc`. | `0` |
-| `soc_sdc build <spec.xlsx> -o <out_dir> [--strict] [--cut-name <name> --cut <hier>=<view> ...]` | Runs full static compilation across all Cut Profiles, functional modes, 5 DFT modes, and all 3 dialects (`synopsys`, `cadence`, `vivado`). Writes `manifest.yaml`, `<subsys>_handoff.yaml` (if `SUBSYS`), `physical/`, and `audit/`. | `0` if 0 `ERROR`s; `1` if any `ERROR` |
-| `soc_sdc lint <spec.xlsx> [--strict] [--cut-name <name> --cut <hier>=<view> ...]` | Compiles in a temporary directory and prints all `SOC-L01`–`SOC-L15` diagnostics plus an `ERROR / WARN / INFO` summary. Ideal for CI/CD PR gates. | `0` if 0 `ERROR`s; `1` if any `ERROR` |
+| `soc_sdc init-template --scope chip_top\|subsys [--format xlsx\|yaml] -o <spec>` | Generates a starter 8-sheet Excel workbook or LLM-friendly `spec.yaml` (format auto-inferred from extension) plus companion `cuts.yaml` (`chip_top`), `cdc_rules.yaml`, and `exceptions/README_example.sdc`. | `0` |
+| `soc_sdc build <spec.xlsx\|spec.yaml> -o <out_dir> [--strict] [--cut-name <name> --cut <hier>=<view> ...]` | Runs full static compilation from either `.xlsx` or `.yaml`/`.yml` across all Cut Profiles, functional modes, 5 DFT modes, and all 3 dialects (`synopsys`, `cadence`, `vivado`). | `0` if 0 `ERROR`s; `1` if any `ERROR` |
+| `soc_sdc lint <spec.xlsx\|spec.yaml> [--strict] [--cut-name <name> --cut <hier>=<view> ...]` | Compiles in a temporary directory and prints all `SOC-L01`–`SOC-L15` diagnostics plus an `ERROR / WARN / INFO` summary. Ideal for CI/CD PR gates. | `0` if 0 `ERROR`s; `1` if any `ERROR` |
+| `soc_sdc yaml2xlsx <spec.yaml> -o <spec.xlsx> [--inline]` | Converts an LLM/Git `spec.yaml` into a styled, dropdown-validated 8-sheet Excel workbook (`--inline` expands external `INCLUDE`/`FILE` rules). | `0` |
+| `soc_sdc xlsx2yaml <spec.xlsx> -o <spec.yaml> [--inline]` | Exports an 8-sheet Excel workbook into canonical `spec.yaml` (lossless by default, preserving `INCLUDE`/`FILE` references). | `0` |
+| `soc_sdc diff <old> <new> [--format text\|md\|json] [-o <file>] [--no-expand] [--dialect synopsys\|cadence\|vivado\|all] [--exit-code]` | Dedicated semantic signoff diff comparing any pair of specs (`.xlsx` vs `.xlsx`, `.yaml` vs `.yaml`, `.xlsx` vs `.yaml`) **or** two compiled build output directories. | `0` (or `1` with `--exit-code` if diffs exist) |
 | `soc_sdc import-raw-sdc <vendor.sdc> --hier <inst_hier> -o <out.sdc>` | Offline converter for legacy third-party `.sdc` files without a hierarchy variable. Prefixes `get_pins`/`get_cells`/`get_nets` with `<inst_hier>/` and inserts `# FIXME_REVIEW [<reason>]` above dangerous cross-scope commands. | `0` |
 
 **Common Flags (`build` & `lint`)**:
@@ -217,7 +221,36 @@ soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc_sdc --strict
 
 ---
 
-### 5.2 End-to-End Hierarchical Workflow (SUBSYS, RAW_IP, CHIP_TOP)
+### 5.2 LLM-Friendly YAML Spec, Bidirectional Conversion & Review Diff
+
+`soc_sdc` supports a canonical **`spec.yaml` (Schema v2.0)** intermediate format as a first-class input alongside Excel, making it straightforward for LLMs and Git PR workflows to author, convert, and review constraints:
+
+```bash
+# 1. Generate a YAML template for an LLM or Git-first workflow
+soc_sdc init-template --scope chip_top --format yaml -o work/soc_top_sdc.yaml
+
+# 2. Build and lint directly from YAML (identical output to Excel)
+soc_sdc lint  work/soc_top_sdc.yaml --strict
+soc_sdc build work/soc_top_sdc.yaml -o out/soc_top_sdc --strict
+
+# 3. Lossless roundtrip between YAML and styled 8-sheet Excel for human signoff
+soc_sdc yaml2xlsx work/soc_top_sdc.yaml -o work/soc_top_sdc.xlsx
+soc_sdc xlsx2yaml work/soc_top_sdc.xlsx -o work/soc_top_sdc_reviewed.yaml
+
+# 4. Dedicated semantic review diff (Spec vs Spec across .xlsx/.yaml, or Build vs Build)
+soc_sdc diff baseline/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md -o review_diff.md
+soc_sdc diff out/v1_sdc out/v2_sdc --dialect synopsys --format md -o sdc_diff.md
+```
+
+**What `soc_sdc diff` Gives Reviewers**:
+- **Cross-format & Key-Aligned**: Compare `.xlsx` vs `.yaml` directly; items are matched by logical ID (`inst_id`, `link_id`, `rule_id`, `ex_id`, `if_id`), so row reordering never creates false diffs.
+- **Signoff Impact Classification**: Automatically tags every change as **`HIGH`** (clocks, CDC, `CLKEN`/`EXT_HW_REQ`, `FP`/`MCP`/`CASE`, clock groups, I/O budgets), **`MEDIUM`** (modes/scenarios), or **`LOW`** (notes/descriptions), and emits a Markdown signoff checklist (`## High-Impact Signoff Checklist`).
+- **Automated Review Hints**: Flags newly added/modified `Links`/`CDC`/`Exceptions` missing `owner`/`reason` (`SOC-L07`) and full `FP` rules needing `SOC-L05` overlap verification.
+- **Build-Level Semantic Diff**: Compares two compiled output directories across cuts, pruned CRGs/clocks, `clock_lists/` (set-based, order-insensitive), and exact SDC command deltas (`create_clock`, `set_max_delay`, `set_false_path`, etc.) while ignoring provenance header SHA noise.
+
+---
+
+### 5.3 End-to-End Hierarchical Workflow (SUBSYS, RAW_IP, CHIP_TOP)
 
 A typical multi-team SoC signoff flow works bottom-up in three stages:
 
@@ -276,7 +309,7 @@ soc_sdc build soc_top/soc_top_sdc.xlsx -o out/soc_top_sdc --strict
 
 ---
 
-### 5.3 Authoring the 8-Sheet Excel Specification
+### 5.4 Authoring the 8-Sheet Excel Specification
 
 All file paths written in Excel are resolved relative to the directory containing `spec.xlsx`.
 
@@ -392,7 +425,7 @@ Uses one of two schemas depending on `1_Overview.scope`:
 - `GLOBAL`: Matches synchronizer standard cells across the design by `ref_name` wildcard (e.g., `*SYNC2FF*`).
 - `BRIDGE`: Expands a built-in CDC template (`std_async_fifo`, `std_dmux_handshake`, `arm_adb400`, `axi_async_bridge`) or custom `.tcl` path at `Target_Pattern`.
 - `INST`: Emits deterministic constraints for custom instances (`Ref_or_Template_or_File` = `GRAY_PTR`, `DMUX_DATA`, or `QUASI_STATIC`).
-- `INCLUDE`: Loads an external Git-managed `cdc_rules.yaml` file (see Section 5.4).
+- `INCLUDE`: Loads an external Git-managed `cdc_rules.yaml` file (see Section 5.5).
 - Bus delay formula: `T_BUS = (Bus_Factor if set else Margin * (Stages - 1)) * T_DST`, where `Margin` defaults to `1_Overview.cdc_sync_margin` (`0.8`) and `Stages` defaults to `2`.
 
 ---
@@ -433,7 +466,7 @@ Leave empty in normal flows; `ClockRelations` computes all groups automatically 
 
 ---
 
-### 5.4 Authoring Git-Managed Text Rules & Custom Templates
+### 5.5 Authoring Git-Managed Text Rules & Custom Templates
 
 #### External CDC Rules (`cdc_rules.yaml`)
 
@@ -489,7 +522,7 @@ Custom templates can be referenced by relative path in `6_CDC` (`BRIDGE`) or `5_
 
 ---
 
-### 5.5 Cut Profiles (`cuts.yaml`) & Ad-Hoc CLI Overrides
+### 5.6 Cut Profiles (`cuts.yaml`) & Ad-Hoc CLI Overrides
 
 Every build automatically generates the two baseline cuts:
 - **`all_rtl`**: entire hierarchy flattened (`rtl` everywhere).
@@ -528,7 +561,7 @@ soc_sdc build soc_top_sdc.xlsx -o out/soc_top \
 
 ---
 
-### 5.6 Consuming Outputs in PrimeTime, Tempus, and Vivado
+### 5.7 Consuming Outputs in PrimeTime, Tempus, and Vivado
 
 Every flow is driven by `<out_dir>/manifest.yaml`, which lists exact load orders per `(cut, dialect, mode)`.
 
@@ -585,7 +618,7 @@ read_sdc ext_dft/tessent_stuckat_shift.sdc
 
 ---
 
-### 5.7 Running Real-Netlist Signoff Self-Check
+### 5.8 Running Real-Netlist Signoff Self-Check
 
 Static SDCs can silently degrade if an RTL rename breaks a `-quiet` pin/cell pattern. For every `(cut, mode)`, `soc_sdc` generates a self-contained PrimeTime/Tempus verification script:
 
@@ -664,7 +697,7 @@ out/<chip>_sdc/
 
 ## 8. Testing & Verification
 
-The repository includes 13 automated test suites (40 tests) covering live upstream integration, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
+The repository includes 14 automated test suites (43 tests) covering live upstream integration, YAML IR & lossless `yaml <-> xlsx` conversion, semantic review diffs, 4-anchor cut pruning, shared-root re-emission, cross-CRG `HW_REQ` dynamic downgrade, vector bit expansion, 3-dialect syntax compliance, DFT dual-track constraints, all `SOC-L01`–`SOC-L15` rules, `tclsh` sandbox execution, and property/stress testing:
 
 ```bash
 # Run the full test suite
@@ -684,12 +717,13 @@ sdc_gen/
 ├── LICENSE
 ├── README.md
 ├── pyproject.toml
-├── tools/soc_sdc/                    # Compiler package (cli, model, excel_io, text_rules,
-│   │                                 # upstream, cut_engine, domain_solver, dialects,
-│   │                                 # compiler, raw_importer, linter, audit, verifier)
+├── tools/soc_sdc/                    # Compiler package (cli, model, excel_io, yaml_io,
+│   │                                 # diff_tool, text_rules, upstream, cut_engine,
+│   │                                 # domain_solver, dialects, compiler, raw_importer,
+│   │                                 # linter, audit, verifier)
 │   └── templates/                    # Built-in CDC (.tcl) and I/O (.sdc) templates
 ├── examples/
 │   ├── build_examples.py             # Minimal self-contained demo generator
 │   └── real_soc_sim/                 # Realistic multi-CRG + Pinmux + nested SUBSYS SoC sim
-└── tests/                            # 13 pytest verification suites (test_01 .. test_13)
+└── tests/                            # 14 pytest verification suites (test_01 .. test_14)
 ```
