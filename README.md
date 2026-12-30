@@ -20,7 +20,7 @@
 ## Key Highlights
 
 - **Zero Runtime Tcl**: Generated `.sdc` files contain zero `proc` definitions, zero `::SOC_*` / `::CRG_*` global arrays, zero `switch`/`foreach` mode routers, and zero `current_instance` calls.
-- **One Build, Three Dialects**: A single `soc_sdc build` emits complete, symmetric `synopsys/`, `cadence/`, and `vivado/` constraint trees—including dialect-native pin/cell filters (`pin_direction`/`is_clock_pin` vs `direction`/`is_clock` vs `DIRECTION`/`!IS_CLOCK`, `full_name` vs `NAME`) and live-verified commercial EDA syntax.
+- **One Build, Three Dialects**: A single `soc_sdc build` emits complete, symmetric `synopsys/`, `cadence/`, and `vivado/` constraint trees—including dialect-native pin/cell filters (`pin_direction`/`is_clock_pin` vs `direction`/`is_clock` vs `DIRECTION`/`!IS_CLOCK`, `full_name` vs `NAME`).
 - **Dual-Track Authoring (Excel ⇄ LLM `spec.yaml`)**: Edit in styled 8-sheet Excel workbooks with dropdown validations or author directly in `spec.yaml` (Schema v2.0) for LLM & Git PR workflows, with lossless `yaml2xlsx` / `xlsx2yaml` conversion.
 - **Dedicated Signoff Review Diff (`soc_sdc diff`)**: Compare any pair of specs (`.xlsx` vs `.yaml`, `.xlsx` vs `.xlsx`, `.yaml` vs `.yaml`) or two compiled build directories with key-aligned matching, `HIGH`/`MEDIUM`/`LOW` impact classification, signoff checklists, and order-insensitive `clock_lists/` diffing.
 - **Any-Depth Cut Profile Engine**: Mix `rtl`, `ilm`, and black-box `etm` partitions at arbitrary hierarchy depth via a 4-anchor CRG pruner (`@crg_inst`, `@crg_ext_root`, `@crg_shared_root`, `@crg_hw_req_cross`), two-bucket L2 CDC ordering, and `SOC-L13` ETM reverse clock-out protection.
@@ -85,19 +85,6 @@ soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md
 python examples/real_soc_sim/run_real_soc_sim.py
 pytest -v
 ```
-
----
-
-## Commercial EDA Verification Summary
-
-Validated verbatim against live `soc_crg` (v1.2) + `pinmux_gen` (v1.3) artifacts across a synthesizable 5-CRG SoC top:
-
-| Tool / Flow | Coverage |
-| :--- | :--- |
-| **Synopsys PrimeTime / DC / FC** | `pin_direction == in && is_clock_pin == false`, `-ignore_clock_latency`, `-asynchronous -allow_paths`, `report_exceptions -ignored` |
-| **Cadence Genus / Tempus Stylus / Innovus** | `direction == in && is_clock == false`, `full_name =~ ...` subtree queries, `-master_clock ... -add`, guarded Section 8 (`0` `TCLNL-305`), `report_path_exceptions`, MMMC `set_interactive_constraint_modes` guard |
-| **AMD Vivado XDC** | `DIRECTION == IN && !IS_CLOCK`, `NAME =~ ...`, `-datapath_only`, `[llength ...]`, `# Load with: read_xdc -unmanaged <file>` |
-| **Python CI Suite** | 14 pytest suites (`43` tests), `tclsh` safe-interpreter verifier, `ruff check` & `ruff format --check` clean |
 
 ---
 

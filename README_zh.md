@@ -20,7 +20,7 @@
 ## 核心特性
 
 - **零运行时 Tcl**：产出的 `.sdc` 文件不含任何 `proc`、`::SOC_*` / `::CRG_*` 全局数组、`switch`/`foreach` 状态机与 `current_instance`，所有路径、周期、时钟集合在编译期展平为字面量。
-- **单次构建输出三套方言**：一次 `soc_sdc build` 自动生成对称的 `synopsys/`、`cadence/`、`vivado/` 目录，严格适配各家实机签核属性（Synopsys `pin_direction`/`is_clock_pin`、Cadence `direction`/`is_clock`、Vivado `DIRECTION`/`!IS_CLOCK` 与 `full_name`/`NAME` 子树过滤）。
+- **单次构建输出三套方言**：一次 `soc_sdc build` 自动生成对称的 `synopsys/`、`cadence/`、`vivado/` 目录，严格适配各家签核属性（Synopsys `pin_direction`/`is_clock_pin`、Cadence `direction`/`is_clock`、Vivado `DIRECTION`/`!IS_CLOCK` 与 `full_name`/`NAME` 子树过滤）。
 - **双轨录入（8-Sheet Excel ⇄ LLM `spec.yaml`）**：人工可通过带下拉校验的 8-Sheet Excel 编辑，LLM 与 Git PR 流程可直接读写标准 `spec.yaml`（Schema v2.0），并支持 `yaml2xlsx` / `xlsx2yaml` 无损互转。
 - **专用签核评审 Diff（`soc_sdc diff`）**：支持任意 `.xlsx`/`.yaml` 跨格式 Spec 对比及两个编译输出目录的语义对比，按业务主键对齐（重排不误报），自动划分 `HIGH` / `MEDIUM` / `LOW` 风险等级并生成 Markdown 签核清单。
 - **任意深度切面引擎（Cut Profile Engine）**：在任意层次深度自由混搭 `rtl` / `ilm` / `etm` 分区；内置 4 类 CRG 锚点状态机（`@crg_inst`、`@crg_ext_root`、`@crg_shared_root`、`@crg_hw_req_cross`）、双桶分流（确保 L2 CDC 严格位于 Section 6 之后）与 `SOC-L13` ETM 反向出钟拦截。
@@ -85,19 +85,6 @@ soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_sdc.yaml --format md
 python examples/real_soc_sim/run_real_soc_sim.py
 pytest -v
 ```
-
----
-
-## 商业 EDA 实机验证覆盖
-
-已结合实产 `soc_crg`（v1.2）与 `pinmux_gen`（v1.3）清单及可综合 5-CRG SoC 顶层网表完成多工具实测：
-
-| 工具 / 流程 | 关键适配与验证点 |
-| :--- | :--- |
-| **Synopsys PrimeTime / DC / FC** | `pin_direction == in && is_clock_pin == false`、`-ignore_clock_latency`、`-asynchronous -allow_paths`、`report_exceptions -ignored` |
-| **Cadence Genus / Tempus Stylus / Innovus** | `direction == in && is_clock == false`、`full_name =~ ...` 子树检索、`-master_clock ... -add`、Section 8 全量空集合保护（零 `TCLNL-305`）、`report_path_exceptions`、Innovus MMMC 交互模式自动守护 |
-| **AMD Vivado XDC** | `DIRECTION == IN && !IS_CLOCK`、`NAME =~ ...`、`-datapath_only`、`[llength ...]`、`# Load with: read_xdc -unmanaged <file>` |
-| **Python CI 门禁** | 14 组 `pytest`（43 项测试）、`tclsh` 安全沙箱校验器、`ruff check` 与 `ruff format --check` 零告警 |
 
 ---
 
