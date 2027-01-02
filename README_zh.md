@@ -6,7 +6,16 @@
   </picture>
 </p>
 
-**soc_sdc** 是面向 SoC 和子系统的时序约束编译器。它将 Excel 或 YAML 时序规范与时钟、引脚和实例层次信息结合，为 Synopsys、Cadence 和 Vivado 生成静态 SDC 文件，并给出约束加载顺序和审查报告。大语言模型（LLM）可以编辑 YAML 时序规则，再用语义差异报告核对哪些约束发生了变化。
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Version-v2.0.0-0F766E?style=flat-square" alt="Version v2.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" alt="License MIT"></a>
+  <a href="#快速开始"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+"></a>
+  <a href="#工作原理"><img src="https://img.shields.io/badge/SDC-3%20dialects-B45309?style=flat-square" alt="SDC for Synopsys, Cadence and Vivado"></a>
+  <a href="#工作原理"><img src="https://img.shields.io/badge/Runtime%20Tcl-zero-047857?style=flat-square" alt="Runtime Tcl zero"></a>
+  <a href="#工作原理"><img src="https://img.shields.io/badge/Spec-Excel%20%E2%87%84%20YAML-6D28D9?style=flat-square" alt="Spec Excel ⇄ YAML"></a>
+</p>
+
+**soc_sdc** 是 SoC 时序约束编译器。它结合时钟、引脚和层次信息，将 Excel 或 YAML 规范编译成适用于 Synopsys、Cadence 和 Vivado 的静态 SDC，并给出加载顺序和审查报告。大语言模型（LLM）可以修改 YAML 规则，再用语义差异报告核对影响。
 
 <p align="center"><a href="#快速开始">快速开始</a> · <a href="#工作原理">流程</a> · <a href="#与-llm-协作">LLM</a> · <a href="#文档">文档</a> · <a href="README.md">English</a></p>
 
@@ -253,15 +262,6 @@ soc_sdc diff "$spec.xlsx" "$spec.review.yaml" --format md --exit-code
 *示意图展示规范变更后的风险分类。仅转换文件格式时不应产生这些变更。*
 
 ## 文档
-
-<p align="center">
-  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
-  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
-  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
-</p>
 
 | 资料 | 内容 |
 | --- | --- |

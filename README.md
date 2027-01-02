@@ -6,7 +6,16 @@
   </picture>
 </p>
 
-**soc_sdc** is a timing constraint compiler for SoCs and subsystems. It combines an Excel or YAML timing specification with clock, pad and hierarchy data to produce static SDC files for Synopsys, Cadence and Vivado. Each build includes a load order and an audit report for timing review. An LLM can edit timing rules in YAML and use a semantic diff to show which constraints would change.
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Version-v2.0.0-0F766E?style=flat-square" alt="Version v2.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" alt="License MIT"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+"></a>
+  <a href="#how-it-works"><img src="https://img.shields.io/badge/SDC-3%20dialects-B45309?style=flat-square" alt="SDC for Synopsys, Cadence and Vivado"></a>
+  <a href="#how-it-works"><img src="https://img.shields.io/badge/Runtime%20Tcl-zero-047857?style=flat-square" alt="Runtime Tcl zero"></a>
+  <a href="#how-it-works"><img src="https://img.shields.io/badge/Spec-Excel%20%E2%87%84%20YAML-6D28D9?style=flat-square" alt="Spec Excel ⇄ YAML"></a>
+</p>
+
+**soc_sdc** compiles Excel or YAML timing specifications into static SDC for Synopsys, Cadence and Vivado. It resolves clocks, pads and hierarchy, then emits a load order and an audit report. An LLM can edit YAML rules and use the semantic diff to review their effect.
 
 <p align="center"><a href="#quick-start">Quick Start</a> · <a href="#how-it-works">Workflow</a> · <a href="#working-with-an-llm">LLM</a> · <a href="#documentation">Docs</a> · <a href="README_zh.md">简体中文</a></p>
 
@@ -253,15 +262,6 @@ soc_sdc diff "$spec.xlsx" "$spec.review.yaml" --format md --exit-code
 *Example risk levels for an edited specification. A format-only conversion should show no changes.*
 
 ## Documentation
-
-<p align="center">
-  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
-  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
-  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
-</p>
 
 | Resource | What it covers |
 | --- | --- |
