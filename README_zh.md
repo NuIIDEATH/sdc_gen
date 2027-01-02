@@ -1,8 +1,3 @@
-<p align="right">
-  <a href="./README.md">English</a> · <strong>简体中文</strong> ·
-  <a href="./docs/user_guide_zh.md">用户手册</a> · <a href="./docs/dev_guide_zh.md">开发文档</a>
-</p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/hero.svg">
@@ -11,18 +6,86 @@
   </picture>
 </p>
 
+**soc_sdc** 是面向 SoC 和子系统的时序约束编译器。它将 Excel 或 YAML 时序规范与时钟、引脚和实例层次信息结合，为 Synopsys、Cadence 和 Vivado 生成静态 SDC 文件，并给出约束加载顺序和审查报告。大语言模型（LLM）可以编辑 YAML 时序规则，再用语义差异报告核对哪些约束发生了变化。
+
+<p align="center"><a href="#快速开始">快速开始</a> · <a href="#工作原理">流程</a> · <a href="#与-llm-协作">LLM</a> · <a href="#文档">文档</a> · <a href="README.md">English</a></p>
+
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
-  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
-  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_3dialect_sdc_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_3dialect_sdc_capture_light.png">
+    <img src="./docs/assets/real_3dialect_sdc_capture_light.png" width="100%" alt="真实编译输出的 Synopsys、Cadence、Vivado 三套 func_nom.sdc 逐行实拍对比，高亮原生引脚过滤属性与延迟原语差异。">
+  </picture>
 </p>
 
-`soc_sdc` 以 8-Sheet Excel 或规范 `spec.yaml`、Git 文本规则、`soc_crg`/`pinmux_gen` 清单及嵌套子系统交付件为输入，编译产出面向 Synopsys、Cadence 与 Vivado 的零运行时 Tcl 全静态 SDC 约束包，服务于 SoC 与子系统的综合、实现与 STA 流程。
+*同一工作模式在 Synopsys、Cadence 和 Vivado 下的约束输出。*
 
-<p align="center"><a href="#快速开始">快速开始</a> · <a href="#soc-开发工具集">SoC 开发工具集</a> · <a href="#文档">文档</a></p>
+## 快速开始
+
+**环境要求** · Python 3.10+ 和 [uv](https://docs.astral.sh/uv/)。在仓库根目录执行以下命令。
+
+```bash
+uv venv
+. .venv/bin/activate
+uv pip install -e .
+
+soc_sdc lint examples/v2_demo/soc_top_sdc.xlsx --strict
+soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
+```
+
+**预期结果** · 查看 `out/demo_soc/audit/signoff_audit_report.md`。示例在 LP 和 MID 模式下各报告一条 `SOC-L09` 跨电压告警。约束加载顺序见输出目录中的 `manifest.yaml`。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-audit-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/demo-audit-light.png">
+    <img src="docs/assets/demo-audit-light.png" width="100%" alt="demo_soc 审查报告列出了两条告警和三种分区视图">
+  </picture>
+</p>
+
+*审查报告按分区视图列出裁剪的时钟发生器。`all_rtl` 保留 CPU 和 NPU 两者，`all_etm` 裁剪两者，`tapeout_mix` 只裁剪 NPU 一侧。*
+
+## 工作原理
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture_pipeline.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/architecture_pipeline_light.png">
+    <img src="./docs/assets/architecture_pipeline_light.png" width="100%" alt="soc_sdc v2.0 编译流水线架构图：从 Excel/YAML 与上游 CRG/Pinmux 清单到三方言静态签核包。">
+  </picture>
+</p>
+
+1. **输入** · 用八张工作表或一份 YAML 文件描述时序规范，读入子系统交付文件、时钟清单和引脚清单。
+2. **处理** · 解析模式名称和实例路径。为各分区选择 RTL、ILM 或 ETM 视图，裁剪模型边界内的时钟。
+3. **输出** · 生成静态 SDC、时钟列表和审查脚本，按清单中的顺序加载文件。
+
+> **适用范围** · 用实际网表、时序库、寄生参数和工艺角配置执行 STA。本地 Tcl 检查只覆盖语法和命令结构。
+
+<details>
+<summary><strong>示例工作簿与编译报告</strong></summary>
+
+### `examples/v2_demo` 示例产物
+
+#### 八张工作表的 Excel 工作簿（`soc_top_sdc.xlsx`）
+
+<p align="center">
+  <img src="./docs/assets/real_excel_workbook_capture.png" width="100%" alt="直接读取 examples/v2_demo/soc_top_sdc.xlsx 渲染的真实工作簿截图，展示样式表头、下拉校验与 8 个工作表标签。">
+</p>
+
+#### 编译日志、输出目录与 `signoff_audit_report.md`
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_audit_and_tree_capture.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_audit_and_tree_capture_light.png">
+    <img src="./docs/assets/real_audit_and_tree_capture_light.png" width="100%" alt="soc_sdc build --strict 实机终端输出、产物目录树与真实生成的 audit/signoff_audit_report.md 截图。">
+  </picture>
+</p>
+
+</details>
+
+<details>
+<summary><strong>约束生成、差异评审与时钟裁剪</strong></summary>
 
 <p align="center">
   <picture>
@@ -32,21 +95,62 @@
   </picture>
 </p>
 
-## 快速开始
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/section-workflow.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/section-workflow.svg">
+    <img src="./assets/readme/zh/section-workflow.svg" width="100%" alt="01 一份规范，三套方言，零运行时 Tcl。">
+  </picture>
+</p>
 
-环境要求：Python 3.10+（本地 Tcl 语法/沙箱检查可选 `tclsh`）。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/workflow-board.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/workflow-board.svg">
+    <img src="./assets/readme/zh/workflow-board.svg" width="100%" alt="soc_sdc 三阶段编译流水线：录入与上游输入、静态切面与 3-Bucket 求解器、Synopsys/Cadence/Vivado 三方言输出。">
+  </picture>
+</p>
 
-```bash
-# 1. 安装
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/section-review.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/section-review.svg">
+    <img src="./assets/readme/zh/section-review.svg" width="100%" alt="02 为 LLM 生成与人工签核而生。">
+  </picture>
+</p>
 
-# 2. 对内置 SoC 示例执行静态门禁检查并一次性编译三套方言
-soc_sdc lint  examples/v2_demo/soc_top_sdc.xlsx --strict
-soc_sdc build examples/v2_demo/soc_top_sdc.xlsx -o out/demo_soc --strict
-```
+### 示意图与效果预览
 
-预期输出：
+#### 双轨录入：8-Sheet Excel ⇄ LLM 原生 `spec.yaml`
+
+<p align="center">
+  <img src="./docs/assets/excel_8sheet_preview.png" width="100%" alt="8-Sheet Excel 表单与规范 spec.yaml 双轨预览截图。">
+</p>
+
+#### 静态编译、无损互转与评审 Diff（`soc_sdc diff`）
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cli_build_and_diff.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cli_build_and_diff_light.png">
+    <img src="./docs/assets/cli_build_and_diff_light.png" width="100%" alt="soc_sdc build --strict、xlsx2yaml 与 soc_sdc diff 终端输出截图，展示 HIGH 风险标记与 SOC-L05/L07 提示。">
+  </picture>
+</p>
+
+#### 任意深度切面裁剪与 4 锚点 CRG 状态机（`tapeout_mix`）
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cut_pruning_flow.png">
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cut_pruning_flow_light.png">
+    <img src="./docs/assets/cut_pruning_flow_light.png" width="100%" alt="任意深度切面裁剪流程示意图：展示 RTL/ILM/ETM 分区、4 锚点状态机与 9 段静态 SDC 顺序。">
+  </picture>
+</p>
+
+</details>
+
+<details>
+<summary><strong>示例与命令</strong></summary>
 
 ```text
 WARN SOC-L09 [LP:hw_req_npu_to_top]: Mode 'LP': cross-voltage path 'hw_req_npu_to_top' (npu:680.0mV -> top:750.0mV)
@@ -91,31 +195,10 @@ soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_edited.yaml --format
 | `soc_sdc diff <old> <new> [--format text\|md\|json] [-o <report>] [--exit-code]` | 专用评审 Diff（支持 `.xlsx`/`.yaml` 跨格式对比或两个编译目录对比） |
 | `soc_sdc import-raw-sdc <vendor.sdc> --hier <path> -o <out.sdc>` | 离线给第三方裸 `.sdc` 注入层次前缀并标记 `# FIXME_REVIEW` |
 
-## 工作原理
+</details>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture_pipeline.png">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/architecture_pipeline_light.png">
-    <img src="./docs/assets/architecture_pipeline_light.png" width="100%" alt="soc_sdc v2.0 编译流水线架构图：从 Excel/YAML 与上游 CRG/Pinmux 清单到三方言静态签核包。">
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/section-workflow.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/section-workflow.svg">
-    <img src="./assets/readme/zh/section-workflow.svg" width="100%" alt="01 一份规范，三套方言，零运行时 Tcl。">
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/workflow-board.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/workflow-board.svg">
-    <img src="./assets/readme/zh/workflow-board.svg" width="100%" alt="soc_sdc 三阶段编译流水线：录入与上游输入、静态切面与 3-Bucket 求解器、Synopsys/Cadence/Vivado 三方言输出。">
-  </picture>
-</p>
+<details>
+<summary><strong>技术参考与限制</strong></summary>
 
 ### 上游 `MANIFEST` 输入、场景与层次映射
 
@@ -136,13 +219,28 @@ soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_edited.yaml --format
   - 传统无层次变量的 `RAW_IP`（`DIRECT`）需先离线运行 `soc_sdc import-raw-sdc` 并人工清零 `# FIXME_REVIEW`；`current_instance` 会被直接拦截（`SOC-L14`）。
   - 可选本地 `tclsh` 沙箱仅做 Tcl 语法与命令形态检查，无法替代商业 EDA 在真实网表上的对象匹配检查。
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/zh/dark/section-review.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/zh/section-review.svg">
-    <img src="./assets/readme/zh/section-review.svg" width="100%" alt="02 为 LLM 生成与人工签核而生。">
-  </picture>
-</p>
+结合模式周期核对时钟清单中的 `clken` 和 `hw_req`。对静态配置寄存器，逐条确认 `7_Exceptions` 中的 `FP`、`CASE` 规则或 `6_CDC` 中的 `QUASI_STATIC` 分类符合设计意图。仅凭寄存器是配置用途，无法判定可以放宽该路径的时序要求。
+
+</details>
+
+## 与 LLM 协作
+
+把[用户指南第 3 节](docs/user_guide_zh.md)、导出的 YAML、`cuts.yaml` 和引用的清单交给模型。YAML 与原工作簿放在同一目录，保留相对路径。评审实际工程时一并提供相关的 `cdc_rules.yaml` 和 `exceptions/*.sdc`。
+
+完成快速开始后，可让有终端权限的编程助手在仓库根目录运行以下命令。使用普通聊天窗口时，在本地运行命令，把相关输出和提示词一起发给模型。
+
+```bash
+spec=examples/v2_demo/soc_top_sdc
+soc_sdc xlsx2yaml "$spec.xlsx" -o "$spec.review.yaml"
+soc_sdc lint "$spec.review.yaml" --strict
+soc_sdc diff "$spec.xlsx" "$spec.review.yaml" --format md --exit-code
+```
+
+**示例提示词**
+
+> 解释 `hw_req_npu_to_top` 在 LP 和 MID 模式下的 `SOC-L09` 告警。逐模式列出源端和目的端电压，引用对应的清单条目，并列出需要低功耗团队确认的事项。保留原有时序例外。
+
+**核对回答** · 示例在 LP 模式下从 680 mV 跨到 750 mV，在 MID 模式下从 750 mV 跨到 800 mV。仅转换格式时，语义差异应为零。修改 YAML 后重新运行 `lint` 和 `diff`。加上 `--exit-code` 时，存在差异会返回 1。重新构建前逐项评审，重点检查新增的伪路径和放宽的时序限制。
 
 <p align="center">
   <picture>
@@ -152,82 +250,38 @@ soc_sdc diff examples/v2_demo/soc_top_sdc.xlsx work/soc_top_edited.yaml --format
   </picture>
 </p>
 
-### 实拍图（直接采自 `examples/v2_demo` 真实产物）
-
-#### 1. 真实 8-Sheet Excel 工作簿实拍（`soc_top_sdc.xlsx`）
-
-<p align="center">
-  <img src="./docs/assets/real_excel_workbook_capture.png" width="100%" alt="直接读取 examples/v2_demo/soc_top_sdc.xlsx 渲染的真实工作簿截图，展示样式表头、下拉校验与 8 个工作表标签。">
-</p>
-
-#### 2. 三方言真实编译产物逐行对比（`synopsys/` · `cadence/` · `vivado/`）
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_3dialect_sdc_capture.png">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_3dialect_sdc_capture_light.png">
-    <img src="./docs/assets/real_3dialect_sdc_capture_light.png" width="100%" alt="真实编译输出的 Synopsys、Cadence、Vivado 三套 func_nom.sdc 逐行实拍对比，高亮原生引脚过滤属性与延迟原语差异。">
-  </picture>
-</p>
-
-#### 3. 真实终端编译、产物目录树与 `signoff_audit_report.md` 实拍
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/real_audit_and_tree_capture.png">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/real_audit_and_tree_capture_light.png">
-    <img src="./docs/assets/real_audit_and_tree_capture_light.png" width="100%" alt="soc_sdc build --strict 实机终端输出、产物目录树与真实生成的 audit/signoff_audit_report.md 截图。">
-  </picture>
-</p>
-
-### 示意图与效果预览
-
-#### 双轨录入：8-Sheet Excel ⇄ LLM 原生 `spec.yaml`
-
-<p align="center">
-  <img src="./docs/assets/excel_8sheet_preview.png" width="100%" alt="8-Sheet Excel 表单与规范 spec.yaml 双轨预览截图。">
-</p>
-
-#### 静态编译、无损互转与评审 Diff（`soc_sdc diff`）
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cli_build_and_diff.png">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cli_build_and_diff_light.png">
-    <img src="./docs/assets/cli_build_and_diff_light.png" width="100%" alt="soc_sdc build --strict、xlsx2yaml 与 soc_sdc diff 终端输出截图，展示 HIGH 风险标记与 SOC-L05/L07 提示。">
-  </picture>
-</p>
-
-#### 任意深度切面裁剪与 4 锚点 CRG 状态机（`tapeout_mix`）
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/cut_pruning_flow.png">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/cut_pruning_flow_light.png">
-    <img src="./docs/assets/cut_pruning_flow_light.png" width="100%" alt="任意深度切面裁剪流程示意图：展示 RTL/ILM/ETM 分区、4 锚点状态机与 9 段静态 SDC 顺序。">
-  </picture>
-</p>
-
-## SoC 开发工具集
-
-在典型的 SoC 流程中，`soc_sdc` 直接读取 `soc_crg` 与 `pinmux_gen` 的时序清单，工程师需按 `MICA` 集成后的 RTL 层次填写 `2_Instances.Hier_Path`，再编译输出面向 Synopsys、Cadence 与 Vivado 的静态 SDC 包。其余工具可按需配合用于寄存器 RTL 或 UPF 低功耗约束。
-
-| 工具 | 用途 | 在本仓中的协作方式 |
-| :--- | :--- | :--- |
-| [`csr_gen`](https://github.com/NuIIDEATH/soc_csr_gen) | 寄存器 RTL 与软件头文件 | 生成静态配置寄存器，可在 `7_Exceptions`（`FP`/`CASE`）或 `6_CDC`（`QUASI_STATIC`）中引用。 |
-| [`soc_crg`](https://github.com/NuIIDEATH/soc_crg) | 时钟与复位生成 | 直接清单输入，提供时钟、各模式周期、时钟域、`clken`/`hw_req` 元数据及带锚点核心/DFT SDC。 |
-| [`pinmux_gen`](https://github.com/NuIIDEATH/pinmux) | 引脚复用与 I/O 控制 | `CHIP_TOP` 直接清单输入，提供各场景/DFT Case SDC 及逻辑信号到物理 Pad 的映射。 |
-| [`MICA`](https://github.com/NuIIDEATH/MICA) | RTL 集成与层次封装 | 确定顶层与子系统 RTL 实例层次，对应 `2_Instances.Hier_Path` 与 `cuts.yaml`。 |
-| **`soc_sdc`**（本项目） | 时序约束（SDC） | 将 CRG/Pinmux 清单、子系统交付件与时序规范编译为三方言全静态 SDC 包。 |
-| [`soc_upf`](https://github.com/NuIIDEATH/upf_gen) | 低功耗意图（UPF） | 在多电压 STA/PnR 中提供并行 UPF 低功耗意图，配合 `SOC-L09` 跨电压告警使用。 |
+*示意图展示规范变更后的风险分类。仅转换文件格式时不应产生这些变更。*
 
 ## 文档
 
-| 文档 | 简体中文 | English |
-| :--- | :--- | :--- |
-| **用户手册** — 完整 CLI、8-Sheet 填表、`spec.yaml`、切面、PT/Tempus/Innovus/Vivado 接入、`SOC-L01`–`SOC-L15` | [docs/user_guide_zh.md](./docs/user_guide_zh.md) | [docs/user_guide_en.md](./docs/user_guide_en.md) |
-| **开发文档** — 内部架构、IR 模型、4 锚点状态机、3-Bucket 求解器、二次扩展与测试结构 | [docs/dev_guide_zh.md](./docs/dev_guide_zh.md) | [docs/dev_guide_en.md](./docs/dev_guide_en.md) |
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v2.0.0-0369a1?style=flat-square" alt="Version v2.0.0">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
+  <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
+  <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
+</p>
 
-### 开源协议
+| 资料 | 内容 |
+| --- | --- |
+| [用户指南](docs/user_guide_zh.md) · [User guide](docs/user_guide_en.md) | 工作表、工作模式、分区视图和 STA 工具接入 |
+| [开发指南](docs/dev_guide_zh.md) · [Developer guide](docs/dev_guide_en.md) | 时钟裁剪、规则检查和编译器测试 |
+| [示例](examples/v2_demo) | 芯片时序规范与上游清单 |
+
+## SoC 开发工具集
+
+在 `2_Instances` 中选择 `MANIFEST` 模式来读取时钟或引脚数据。按集成后的 RTL 实例层次填写 `Hier_Path`。
+
+| 工具 | 使用场景 |
+| --- | --- |
+| [`csr_gen`](https://github.com/NuIIDEATH/soc_csr_gen) | 为时序例外评审提供静态配置寄存器定义。 |
+| [`soc_crg`](https://github.com/NuIIDEATH/soc_crg) | 通过 CRG 清单导入时钟、周期和 DFT 约束。 |
+| [`pinmux_gen`](https://github.com/NuIIDEATH/pinmux) | 通过引脚清单解析各场景的信号与焊盘映射。 |
+| [`MICA`](https://github.com/NuIIDEATH/MICA) | 用导出 RTL 的实例名填写时序规范。 |
+| **`soc_sdc`** | 按工作模式和分区视图编译时序约束。 |
+| [`soc_upf`](https://github.com/NuIIDEATH/upf_gen) | 在相同工作模式下检查低功耗意图，配合时序分析。 |
+
+## 许可证
 
 [MIT License](./LICENSE) © 2026 NullDEATH☆
