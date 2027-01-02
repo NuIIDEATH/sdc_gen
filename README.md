@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/dialects-Synopsys%20%7C%20Cadence%20%7C%20Vivado-15803d?style=flat-square" alt="Synopsys, Cadence, Vivado">
   <img src="https://img.shields.io/badge/runtime%20Tcl-zero-0f766e?style=flat-square" alt="Zero runtime Tcl">
   <img src="https://img.shields.io/badge/spec-Excel%20%E2%87%84%20YAML-6d28d9?style=flat-square" alt="Excel and YAML">
-  <img src="https://img.shields.io/badge/tests-43%20passed-16a34a?style=flat-square" alt="43 tests passed">
+  <img src="https://img.shields.io/badge/tests-47%20passed-16a34a?style=flat-square" alt="47 tests passed">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="MIT License"></a>
 </p>
 
